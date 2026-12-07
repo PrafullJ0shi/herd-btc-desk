@@ -1,4 +1,6 @@
-import { BtcChart, readThemeColors, type OverlayFlags, type PriceLineSpec } from "./lib/chartView";
+import { BtcChart, readThemeColors, type ActiveStudy, type ChartStyle, type OverlayFlags, type PriceLineSpec } from "./lib/chartView";
+import { drawDrawings, type Drawing, type Point } from "./drawLayer";
+import { STUDIES, defaultParams, studyById } from "./lib/studies";
 import { DERIBIT_BOOK_URL, wallsFromResponse, type Walls } from "./lib/deribit";
 import {
   computeBtcMeter,
@@ -134,6 +136,19 @@ function countsLine(counts: Record<string, number> | null): string {
   const order = ["open", "close", "flip", "add", "cut"];
   const bits = order.filter((key) => key in counts).map((key) => `${key} ${counts[key]}`);
   return bits.length ? `BTC 1h: ${bits.join(", ")}.` : "";
+}
+
+const STUDY_KEY = "herd-btc-desk.studies";
+const FAV_KEY = "herd-btc-desk.favourites";
+const DRAW_KEY = "herd-btc-desk.drawings";
+
+function readStore<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export function startDesk(): void {
@@ -890,6 +905,183 @@ export function startDesk(): void {
     paintLines();
   });
   chart.setCompact(phone());
+  wireStudies();
+  wireDrawings();
+
+  function wireStudies(): void {
+    const panel = must("studies-panel");
+    const list = must("study-list");
+    const search = must<HTMLInputElement>("study-search");
+    const open = must<HTMLButtonElement>("studies-open");
+    const style = must<HTMLSelectElement>("chart-style");
+    const log = must<HTMLButtonElement>("log-toggle");
+    let active = readStore<ActiveStudy[]>(STUDY_KEY, []);
+    let favourites = readStore<string[]>(FAV_KEY, []);
+    const persist = () => {
+      localStorage.setItem(STUDY_KEY, JSON.stringify(active));
+      localStorage.setItem(FAV_KEY, JSON.stringify(favourites));
+      chart.setActiveStudies(active);
+    };
+    const render = () => {
+      const query = search.value.trim().toLowerCase();
+      list.replaceChildren();
+      const ordered = [...STUDIES].sort((a, b) => Number(favourites.includes(b.id)) - Number(favourites.includes(a.id)));
+      for (const study of ordered) {
+        if (query && !`${study.name} ${study.id}`.toLowerCase().includes(query)) continue;
+        const row = document.createElement("div");
+        row.className = "study-row";
+        const add = document.createElement("button");
+        add.type = "button";
+        add.textContent = study.pane === "osc" ? `${study.name} pane` : study.name;
+        add.addEventListener("click", () => {
+          active = active.concat({ id: study.id, params: defaultParams(study) });
+          persist();
+          render();
+        });
+        const keep = document.createElement("button");
+        keep.type = "button";
+        keep.textContent = favourites.includes(study.id) ? "Kept" : "Keep";
+        keep.addEventListener("click", () => {
+          favourites = favourites.includes(study.id) ? favourites.filter((id) => id !== study.id) : favourites.concat(study.id);
+          persist();
+          render();
+        });
+        row.append(add, keep);
+        list.append(row);
+      }
+      for (const [index, item] of active.entries()) {
+        const study = studyById(item.id);
+        if (!study) continue;
+        const row = document.createElement("div");
+        row.className = "active-study";
+        const title = document.createElement("span");
+        title.textContent = study.name;
+        row.append(title);
+        for (const spec of study.params) {
+          const input = document.createElement("input");
+          input.type = "number";
+          input.inputMode = "decimal";
+          input.min = String(spec.min);
+          input.max = String(spec.max);
+          input.value = String(item.params[spec.key] ?? spec.value);
+          input.ariaLabel = `${study.name} ${spec.label}`;
+          input.addEventListener("change", () => {
+            const next = Number(input.value);
+            if (!Number.isFinite(next)) return;
+            active = active.map((entry, entryIndex) =>
+              entryIndex === index ? { ...entry, params: { ...entry.params, [spec.key]: next } } : entry,
+            );
+            persist();
+          });
+          row.append(input);
+        }
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => {
+          active = active.filter((_, entryIndex) => entryIndex !== index);
+          persist();
+          render();
+        });
+        row.append(remove);
+        list.append(row);
+      }
+    };
+    open.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      open.setAttribute("aria-pressed", panel.hidden ? "false" : "true");
+    });
+    search.addEventListener("input", render);
+    const savedStyle = localStorage.getItem("herd-btc-desk.style");
+    if (savedStyle === "candle" || savedStyle === "heikin" || savedStyle === "bar" || savedStyle === "line" || savedStyle === "area") {
+      style.value = savedStyle;
+      chart.setStyle(savedStyle);
+    }
+    style.addEventListener("change", () => {
+      localStorage.setItem("herd-btc-desk.style", style.value);
+      chart.setStyle(style.value as ChartStyle);
+    });
+    log.addEventListener("click", () => {
+      const on = log.getAttribute("aria-pressed") !== "true";
+      log.setAttribute("aria-pressed", on ? "true" : "false");
+      localStorage.setItem("herd-btc-desk.log", on ? "1" : "0");
+      chart.setLog(on);
+    });
+    if (localStorage.getItem("herd-btc-desk.log") === "1") {
+      log.setAttribute("aria-pressed", "true");
+      chart.setLog(true);
+    }
+    persist();
+    render();
+  }
+
+  function wireDrawings(): void {
+    const canvas = must<HTMLCanvasElement>("draw-layer");
+    const tool = must<HTMLSelectElement>("draw-tool");
+    const clear = must("draw-clear");
+    let drawings = readStore<Drawing[]>(DRAW_KEY, []);
+    let draft: Point | null = null;
+    const paint = () => {
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      const colors = readThemeColors();
+      drawDrawings(
+        context,
+        drawings,
+        (point) => {
+          const x = chart.xOf(point.t);
+          const y = chart.yOf(point.p);
+          return x === null || y === null ? null : { x, y };
+        },
+        canvas.width,
+        colors.accent,
+        colors.ink,
+      );
+    };
+    const resizeDraw = () => {
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      if (!rect) return;
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+      paint();
+    };
+    const save = () => localStorage.setItem(DRAW_KEY, JSON.stringify(drawings));
+    tool.addEventListener("change", () => {
+      canvas.classList.toggle("active", tool.value !== "none");
+      draft = null;
+    });
+    clear.addEventListener("click", () => {
+      drawings = [];
+      draft = null;
+      save();
+      paint();
+    });
+    canvas.addEventListener("pointerdown", (event) => {
+      if (tool.value === "none") return;
+      const rect = canvas.getBoundingClientRect();
+      const time = chart.timeOf(event.clientX - rect.left);
+      const price = chart.priceOf(event.clientY - rect.top);
+      if (time === null || price === null) return;
+      if (tool.value === "hline") {
+        drawings = drawings.concat({ id: String(Date.now()), kind: "hline", price });
+        save();
+        paint();
+        return;
+      }
+      if (!draft) {
+        draft = { t: time, p: price };
+        return;
+      }
+      const kind = tool.value === "fib" ? "fib" : "trend";
+      drawings = drawings.concat({ id: String(Date.now()), kind, a: draft, b: { t: time, p: price } });
+      draft = null;
+      save();
+      paint();
+    });
+    chart.onView(() => paint());
+    window.addEventListener("resize", resizeDraw);
+    resizeDraw();
+  }
 
   for (const interval of INTERVALS) {
     const button = document.createElement("button");
