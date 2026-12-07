@@ -925,38 +925,27 @@ export function startDesk(): void {
     const render = () => {
       const query = search.value.trim().toLowerCase();
       list.replaceChildren();
-      const ordered = [...STUDIES].sort((a, b) => Number(favourites.includes(b.id)) - Number(favourites.includes(a.id)));
-      for (const study of ordered) {
-        if (query && !`${study.name} ${study.id}`.toLowerCase().includes(query)) continue;
-        const row = document.createElement("div");
-        row.className = "study-row";
-        const add = document.createElement("button");
-        add.type = "button";
-        add.textContent = study.pane === "osc" ? `${study.name} pane` : study.name;
-        add.addEventListener("click", () => {
-          active = active.concat({ id: study.id, params: defaultParams(study) });
-          persist();
-          render();
-        });
-        const keep = document.createElement("button");
-        keep.type = "button";
-        keep.textContent = favourites.includes(study.id) ? "Kept" : "Keep";
-        keep.addEventListener("click", () => {
-          favourites = favourites.includes(study.id) ? favourites.filter((id) => id !== study.id) : favourites.concat(study.id);
-          persist();
-          render();
-        });
-        row.append(add, keep);
-        list.append(row);
-      }
-      for (const [index, item] of active.entries()) {
+      const chips = document.createElement("div");
+      chips.className = "chips";
+      active.forEach((item, index) => {
         const study = studyById(item.id);
-        if (!study) continue;
-        const row = document.createElement("div");
-        row.className = "active-study";
-        const title = document.createElement("span");
-        title.textContent = study.name;
-        row.append(title);
+        if (!study) return;
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        const name = document.createElement("span");
+        name.textContent = study.name;
+        const gear = document.createElement("button");
+        gear.type = "button";
+        gear.className = "gear";
+        gear.setAttribute("aria-label", `${study.name} settings`);
+        gear.textContent = "Set";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Remove ${study.name}`);
+        remove.textContent = "×";
+        const settings = document.createElement("span");
+        settings.className = "chip-settings";
+        settings.hidden = true;
         for (const spec of study.params) {
           const input = document.createElement("input");
           input.type = "number";
@@ -964,7 +953,7 @@ export function startDesk(): void {
           input.min = String(spec.min);
           input.max = String(spec.max);
           input.value = String(item.params[spec.key] ?? spec.value);
-          input.ariaLabel = `${study.name} ${spec.label}`;
+          input.setAttribute("aria-label", `${study.name} ${spec.label}`);
           input.addEventListener("change", () => {
             const next = Number(input.value);
             if (!Number.isFinite(next)) return;
@@ -973,18 +962,50 @@ export function startDesk(): void {
             );
             persist();
           });
-          row.append(input);
+          settings.append(input);
         }
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "Remove";
+        gear.addEventListener("click", () => {
+          settings.hidden = !settings.hidden;
+        });
         remove.addEventListener("click", () => {
           active = active.filter((_, entryIndex) => entryIndex !== index);
           persist();
           render();
         });
-        row.append(remove);
-        list.append(row);
+        chip.append(name, gear, remove);
+        chips.append(chip, settings);
+      });
+      if (active.length) list.append(chips);
+      const groups = ["Trend", "Bands", "Oscillators", "Volume"] as const;
+      for (const group of groups) {
+        const members = STUDIES.filter((study) => study.group === group && (!query || `${study.name} ${study.id}`.toLowerCase().includes(query)));
+        if (!members.length) continue;
+        const heading = document.createElement("h3");
+        heading.className = "study-group";
+        heading.textContent = group;
+        list.append(heading);
+        for (const study of members) {
+          const row = document.createElement("div");
+          row.className = "study-row";
+          const add = document.createElement("button");
+          add.type = "button";
+          add.textContent = study.name;
+          add.addEventListener("click", () => {
+            active = active.concat({ id: study.id, params: defaultParams(study) });
+            persist();
+            render();
+          });
+          const keep = document.createElement("button");
+          keep.type = "button";
+          keep.textContent = favourites.includes(study.id) ? "Kept" : "Keep";
+          keep.addEventListener("click", () => {
+            favourites = favourites.includes(study.id) ? favourites.filter((id) => id !== study.id) : favourites.concat(study.id);
+            persist();
+            render();
+          });
+          row.append(add, keep);
+          list.append(row);
+        }
       }
     };
     open.addEventListener("click", () => {
