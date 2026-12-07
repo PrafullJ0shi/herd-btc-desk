@@ -19,7 +19,10 @@ export interface ThemeColors {
   ink: string;
   muted: string;
   rule: string;
+  grid: string;
   accent: string;
+  up: string;
+  down: string;
 }
 
 export interface OverlayFlags {
@@ -71,7 +74,10 @@ export function readThemeColors(): ThemeColors {
     ink: pick("--ink"),
     muted: pick("--muted"),
     rule: pick("--rule"),
+    grid: pick("--grid"),
     accent: pick("--accent"),
+    up: pick("--up"),
+    down: pick("--down"),
   };
 }
 
@@ -97,12 +103,12 @@ export class BtcChart {
         background: { type: ColorType.Solid, color: colors.bg },
         textColor: colors.muted,
         fontFamily: '"IBM Plex Sans", sans-serif',
-        fontSize: 11,
+        fontSize: 12,
         attributionLogo: true,
       },
       grid: {
-        vertLines: { color: colors.rule },
-        horzLines: { color: colors.rule },
+        vertLines: { color: colors.grid },
+        horzLines: { color: colors.grid },
       },
       rightPriceScale: { borderColor: colors.rule, scaleMargins: { top: 0.08, bottom: 0.22 } },
       timeScale: {
@@ -127,28 +133,27 @@ export class BtcChart {
       lastValueVisible: false,
     });
     this.chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, borderVisible: false });
-    this.vwap = this.chart.addSeries(LineSeries, this.lineOptions("VWAP", colors.accent, LineStyle.Solid));
-    this.ema21 = this.chart.addSeries(LineSeries, this.lineOptions("EMA 21", colors.ink, LineStyle.Solid));
-    this.ema50 = this.chart.addSeries(LineSeries, this.lineOptions("EMA 50", colors.muted, LineStyle.Dashed));
-    this.upper = this.chart.addSeries(LineSeries, this.lineOptions("ATR +2", colors.rule, LineStyle.Dashed));
-    this.lower = this.chart.addSeries(LineSeries, this.lineOptions("ATR −2", colors.rule, LineStyle.Dashed));
+    this.vwap = this.chart.addSeries(LineSeries, this.lineOptions(colors.accent, LineStyle.Solid));
+    this.ema21 = this.chart.addSeries(LineSeries, this.lineOptions(colors.ink, LineStyle.Solid));
+    this.ema50 = this.chart.addSeries(LineSeries, this.lineOptions(colors.muted, LineStyle.Dashed));
+    this.upper = this.chart.addSeries(LineSeries, this.lineOptions(colors.rule, LineStyle.Dashed));
+    this.lower = this.chart.addSeries(LineSeries, this.lineOptions(colors.rule, LineStyle.Dashed));
   }
 
   private candleOptions(colors: ThemeColors) {
     return {
       upColor: colors.bg,
-      downColor: colors.accent,
-      borderUpColor: colors.ink,
-      borderDownColor: colors.accent,
-      wickUpColor: colors.ink,
-      wickDownColor: colors.accent,
+      downColor: colors.down,
+      borderUpColor: colors.up,
+      borderDownColor: colors.down,
+      wickUpColor: colors.up,
+      wickDownColor: colors.down,
       priceFormat: { type: "price" as const, precision: 1, minMove: 0.1 },
     };
   }
 
-  private lineOptions(title: string, color: string, style: LineStyle) {
+  private lineOptions(color: string, style: LineStyle) {
     return {
-      title,
       color,
       lineWidth: 1 as const,
       lineStyle: style,
@@ -165,7 +170,7 @@ export class BtcChart {
         background: { type: ColorType.Solid, color: colors.bg },
         textColor: colors.muted,
       },
-      grid: { vertLines: { color: colors.rule }, horzLines: { color: colors.rule } },
+      grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
       rightPriceScale: { borderColor: colors.rule },
       timeScale: { borderColor: colors.rule },
       crosshair: {
@@ -215,7 +220,7 @@ export class BtcChart {
       candles.map((bar) => ({
         time: toTime(bar.time),
         value: bar.volume,
-        color: bar.close < bar.open ? this.colors.accent : this.colors.muted,
+        color: bar.close < bar.open ? this.colors.down : this.colors.muted,
       })),
     );
     this.vwap.setData(linePoints(candles, vwap));

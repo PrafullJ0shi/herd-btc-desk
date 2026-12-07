@@ -192,6 +192,22 @@ export function parseMaxLeverage(meta: unknown): number | null {
   return null;
 }
 
+export async function fetchFundingRates(startTime: number): Promise<number[]> {
+  const raw = await info({ type: "fundingHistory", coin: "BTC", startTime });
+  if (!Array.isArray(raw)) return [];
+  const rows: { time: number; rate: number }[] = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") continue;
+    const rec = row as Record<string, unknown>;
+    const time = num(rec.time);
+    const rate = num(rec.fundingRate);
+    if (time === null || rate === null) continue;
+    rows.push({ time, rate });
+  }
+  rows.sort((a, b) => a.time - b.time);
+  return rows.map((row) => row.rate);
+}
+
 export async function fetchCandles(interval: Interval, bars = CHART_BARS, now = Date.now()): Promise<Candle[]> {
   const start = now - INTERVAL_MS[interval] * (bars + 5);
   const raw = await info({ type: "candleSnapshot", req: { coin: "BTC", interval, startTime: start } });

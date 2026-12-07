@@ -1,3 +1,29 @@
+export function pxDesk(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
+  const digits = Math.abs(n) >= 1000 ? 0 : Math.abs(n) >= 10 ? 2 : 3;
+  return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+export function money(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
+  if (Math.abs(n) >= 1000) return compactUsd(n);
+  return usd(n, Math.abs(n) >= 100 ? 0 : 2);
+}
+
+export function istClock(unixSeconds: number): string {
+  if (!Number.isFinite(unixSeconds)) return "n/a";
+  const shifted = new Date(unixSeconds * 1000 + 5.5 * 3_600_000);
+  const hh = String(shifted.getUTCHours()).padStart(2, "0");
+  const mm = String(shifted.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm} IST`;
+}
+
+export function shortIst(stamp: string, unixSeconds: number): string {
+  const match = stamp.match(/(\d{1,2}:\d{2})/);
+  if (match) return `${match[1].padStart(5, "0")} IST`;
+  return istClock(unixSeconds);
+}
+
 export function px(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "n/a";
   return n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
