@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Architecture of Herd BTC Desk</title>
+  <desc id="archDesc">Nine boxes. Hyperliquid, Herd JSON and Deribit connect by right angles into the chart. The chart connects to the desk, which connects to wallets, account, planner and backtest.</desc>
+  <rect width="880" height="320" fill="#F4F1EA"/>
+  <line x1="220" y1="44" x2="220" y2="220" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="174" y1="44" x2="220" y2="44" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="174" y1="132" x2="250" y2="132" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="174" y1="220" x2="220" y2="220" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="390" y1="132" x2="460" y2="132" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="580" y1="132" x2="640" y2="132" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="640" y1="42" x2="640" y2="246" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="640" y1="42" x2="680" y2="42" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="640" y1="110" x2="680" y2="110" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="640" y1="178" x2="680" y2="178" stroke="#1C1B17" stroke-width="1"/>
+  <line x1="640" y1="246" x2="680" y2="246" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="24" y="24" width="150" height="40" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="24" y="112" width="150" height="40" fill="#F4F1EA" stroke="#A3123A" stroke-width="1.5"/>
+  <rect x="24" y="200" width="150" height="40" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="250" y="112" width="140" height="40" fill="#F4F1EA" stroke="#A3123A" stroke-width="1.5"/>
+  <rect x="460" y="112" width="120" height="40" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="680" y="24" width="160" height="36" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="680" y="92" width="160" height="36" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="680" y="160" width="160" height="36" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <rect x="680" y="228" width="160" height="36" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
+  <text x="99" y="49" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Hyperliquid</text>
+  <text x="99" y="137" text-anchor="middle" fill="#A3123A" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Herd JSON</text>
+  <text x="99" y="225" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Deribit</text>
+  <text x="320" y="137" text-anchor="middle" fill="#A3123A" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Chart</text>
+  <text x="520" y="137" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Desk</text>
+  <text x="760" y="46" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Watched wallets</text>
+  <text x="760" y="114" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Account, read-only</text>
+  <text x="760" y="182" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Paper planner</text>
+  <text x="760" y="250" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">Backtest BT-1</text>
+  <text x="24" y="300" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="12">Public reads only. The browser does not sign or send an order.</text>
+</svg>

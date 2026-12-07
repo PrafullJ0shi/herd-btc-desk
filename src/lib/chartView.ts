@@ -1,0 +1,266 @@
+import {
+  CandlestickSeries,
+  ColorType,
+  createChart,
+  HistogramSeries,
+  LineSeries,
+  LineStyle,
+  type IChartApi,
+  type IPriceLine,
+  type ISeriesApi,
+  type Time,
+  type UTCTimestamp,
+} from "lightweight-charts";
+import { atr, ATR_MULT, ATR_PERIOD, ema, EMA_FAST, EMA_SLOW, sessionVwap, stopBands } from "./math";
+import type { Candle } from "./hyperliquid";
+
+export interface ThemeColors {
+  bg: string;
+  ink: string;
+  muted: string;
+  rule: string;
+  accent: string;
+}
+
+export interface OverlayFlags {
+  vwap: boolean;
+  ema21: boolean;
+  ema50: boolean;
+  bands: boolean;
+  volume: boolean;
+}
+
+export type LineKind = "herd" | "wallet" | "entry" | "liq" | "tpsl" | "wall";
+
+export interface PriceLineSpec {
+  price: number;
+  title: string;
+  kind: LineKind;
+  axisLabel?: boolean;
+}
+
+const LABEL_BG = "#1C1B17";
+
+function stamp(time: UTCTimestamp): string {
+  const d = new Date(time * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${hh}:${mm}`;
+}
+
+function toTime(ms: number): UTCTimestamp {
+  return Math.floor(ms / 1000) as UTCTimestamp;
+}
+
+function linePoints(candles: readonly Candle[], values: readonly (number | null)[]) {
+  const out: { time: UTCTimestamp; value: number }[] = [];
+  for (let i = 0; i < candles.length; i += 1) {
+    const value = values[i];
+    if (value === null || value === undefined || !Number.isFinite(value)) continue;
+    out.push({ time: toTime(candles[i].time), value });
+  }
+  return out;
+}
+
+export function readThemeColors(): ThemeColors {
+  const style = getComputedStyle(document.documentElement);
+  const pick = (name: string) => style.getPropertyValue(name).trim();
+  return {
+    bg: pick("--bg"),
+    ink: pick("--ink"),
+    muted: pick("--muted"),
+    rule: pick("--rule"),
+    accent: pick("--accent"),
+  };
+}
+
+export class BtcChart {
+  private chart: IChartApi;
+  private candles: ISeriesApi<"Candlestick">;
+  private volume: ISeriesApi<"Histogram">;
+  private vwap: ISeriesApi<"Line">;
+  private ema21: ISeriesApi<"Line">;
+  private ema50: ISeriesApi<"Line">;
+  private upper: ISeriesApi<"Line">;
+  private lower: ISeriesApi<"Line">;
+  private colors: ThemeColors;
+  private priceLines: IPriceLine[] = [];
+  private lastCandles: Candle[] = [];
+  private followOnNext = true;
+
+  constructor(container: HTMLElement, colors: ThemeColors) {
+    this.colors = colors;
+    this.chart = createChart(container, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: colors.bg },
+        textColor: colors.muted,
+        fontFamily: '"IBM Plex Sans", sans-serif',
+        fontSize: 11,
+        attributionLogo: true,
+      },
+      grid: {
+        vertLines: { color: colors.rule },
+        horzLines: { color: colors.rule },
+      },
+      rightPriceScale: { borderColor: colors.rule, scaleMargins: { top: 0.08, bottom: 0.22 } },
+      timeScale: {
+        borderColor: colors.rule,
+        timeVisible: true,
+        secondsVisible: false,
+        tickMarkFormatter: (time: Time) => (typeof time === "number" ? stamp(time as UTCTimestamp) : null),
+      },
+      localization: {
+        timeFormatter: (time: Time) => (typeof time === "number" ? stamp(time as UTCTimestamp) : ""),
+      },
+      crosshair: {
+        vertLine: { color: colors.ink, width: 1, style: LineStyle.Solid, labelBackgroundColor: LABEL_BG },
+        horzLine: { color: colors.ink, width: 1, style: LineStyle.Solid, labelBackgroundColor: LABEL_BG },
+      },
+    });
+    this.candles = this.chart.addSeries(CandlestickSeries, this.candleOptions(colors));
+    this.volume = this.chart.addSeries(HistogramSeries, {
+      priceScaleId: "volume",
+      priceFormat: { type: "volume" },
+      priceLineVisible: false,
+      lastValueVisible: false,
+    });
+    this.chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, borderVisible: false });
+    this.vwap = this.chart.addSeries(LineSeries, this.lineOptions("VWAP", colors.accent, LineStyle.Solid));
+    this.ema21 = this.chart.addSeries(LineSeries, this.lineOptions("EMA 21", colors.ink, LineStyle.Solid));
+    this.ema50 = this.chart.addSeries(LineSeries, this.lineOptions("EMA 50", colors.muted, LineStyle.Dashed));
+    this.upper = this.chart.addSeries(LineSeries, this.lineOptions("ATR +2", colors.rule, LineStyle.Dashed));
+    this.lower = this.chart.addSeries(LineSeries, this.lineOptions("ATR −2", colors.rule, LineStyle.Dashed));
+  }
+
+  private candleOptions(colors: ThemeColors) {
+    return {
+      upColor: colors.bg,
+      downColor: colors.accent,
+      borderUpColor: colors.ink,
+      borderDownColor: colors.accent,
+      wickUpColor: colors.ink,
+      wickDownColor: colors.accent,
+      priceFormat: { type: "price" as const, precision: 1, minMove: 0.1 },
+    };
+  }
+
+  private lineOptions(title: string, color: string, style: LineStyle) {
+    return {
+      title,
+      color,
+      lineWidth: 1 as const,
+      lineStyle: style,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    };
+  }
+
+  setTheme(colors: ThemeColors): void {
+    this.colors = colors;
+    this.chart.applyOptions({
+      layout: {
+        background: { type: ColorType.Solid, color: colors.bg },
+        textColor: colors.muted,
+      },
+      grid: { vertLines: { color: colors.rule }, horzLines: { color: colors.rule } },
+      rightPriceScale: { borderColor: colors.rule },
+      timeScale: { borderColor: colors.rule },
+      crosshair: {
+        vertLine: { color: colors.ink, labelBackgroundColor: LABEL_BG },
+        horzLine: { color: colors.ink, labelBackgroundColor: LABEL_BG },
+      },
+    });
+    this.candles.applyOptions(this.candleOptions(colors));
+    this.vwap.applyOptions({ color: colors.accent });
+    this.ema21.applyOptions({ color: colors.ink });
+    this.ema50.applyOptions({ color: colors.muted });
+    this.upper.applyOptions({ color: colors.rule });
+    this.lower.applyOptions({ color: colors.rule });
+    if (this.lastCandles.length) this.setCandles(this.lastCandles, false);
+  }
+
+  setOverlays(flags: OverlayFlags): void {
+    this.vwap.applyOptions({ visible: flags.vwap });
+    this.ema21.applyOptions({ visible: flags.ema21 });
+    this.ema50.applyOptions({ visible: flags.ema50 });
+    this.upper.applyOptions({ visible: flags.bands });
+    this.lower.applyOptions({ visible: flags.bands });
+    this.volume.applyOptions({ visible: flags.volume });
+  }
+
+  setCandles(candles: readonly Candle[], fit: boolean): void {
+    const prevCount = this.lastCandles.length;
+    this.lastCandles = candles.slice();
+    const logical = this.chart.timeScale().getVisibleLogicalRange();
+    const following = !logical || logical.to >= prevCount - 1.5 || fit;
+    const closes = candles.map((bar) => bar.close);
+    const fast = ema(closes, EMA_FAST);
+    const slow = ema(closes, EMA_SLOW);
+    const ranges = atr(candles, ATR_PERIOD);
+    const bands = stopBands(closes, ranges, ATR_MULT);
+    const vwap = sessionVwap(candles);
+    this.candles.setData(
+      candles.map((bar) => ({
+        time: toTime(bar.time),
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+      })),
+    );
+    this.volume.setData(
+      candles.map((bar) => ({
+        time: toTime(bar.time),
+        value: bar.volume,
+        color: bar.close < bar.open ? this.colors.accent : this.colors.muted,
+      })),
+    );
+    this.vwap.setData(linePoints(candles, vwap));
+    this.ema21.setData(linePoints(candles, fast));
+    this.ema50.setData(linePoints(candles, slow));
+    this.upper.setData(linePoints(candles, bands.upper));
+    this.lower.setData(linePoints(candles, bands.lower));
+    if (fit || this.followOnNext) {
+      const bars = candles.length;
+      const span = Math.min(180, bars);
+      this.chart.timeScale().setVisibleLogicalRange({ from: bars - span, to: bars + 3 });
+      this.followOnNext = false;
+    } else if (!following && logical) {
+      this.chart.timeScale().setVisibleLogicalRange(logical);
+    }
+  }
+
+  setPriceLines(lines: readonly PriceLineSpec[]): void {
+    for (const line of this.priceLines) this.candles.removePriceLine(line);
+    this.priceLines = [];
+    for (const spec of lines) {
+      if (!Number.isFinite(spec.price)) continue;
+      const style = this.styleFor(spec.kind);
+      this.priceLines.push(
+        this.candles.createPriceLine({
+          price: spec.price,
+          title: spec.title,
+          color: style.color,
+          lineWidth: style.width,
+          lineStyle: style.style,
+          axisLabelVisible: spec.axisLabel !== false,
+        }),
+      );
+    }
+  }
+
+  private styleFor(kind: LineKind): { color: string; style: LineStyle; width: 1 | 2 } {
+    if (kind === "herd") return { color: this.colors.accent, style: LineStyle.Dashed, width: 1 };
+    if (kind === "liq") return { color: this.colors.accent, style: LineStyle.Dotted, width: 1 };
+    if (kind === "entry") return { color: this.colors.ink, style: LineStyle.Solid, width: 2 };
+    if (kind === "wall") return { color: this.colors.muted, style: LineStyle.Dotted, width: 1 };
+    return { color: this.colors.ink, style: LineStyle.Dashed, width: 1 };
+  }
+
+  destroy(): void {
+    this.chart.remove();
+  }
+}

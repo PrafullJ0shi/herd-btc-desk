@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" role="img" aria-labelledby="bannerTitle bannerDesc">
+  <title id="bannerTitle">Herd BTC Desk</title>
+  <desc id="bannerDesc">Title band for a technical note on the Hyperliquid BTC perpetual. A short price path ends in the accent.</desc>
+  <rect width="1200" height="240" fill="#F4F1EA"/>
+  <line x1="32" y1="24" x2="1168" y2="24" stroke="#1C1B17" stroke-width="1"/>
+  <text x="32" y="52" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13">TN-BTC-01</text>
+  <text x="32" y="118" fill="#1C1B17" font-family="Georgia, 'Source Serif 4', serif" font-size="48" font-weight="600">HERD BTC DESK</text>
+  <text x="32" y="156" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="16">Hyperliquid BTC perpetual. Public data. No orders.</text>
+  <line x1="32" y1="184" x2="520" y2="184" stroke="#D0CBC0" stroke-width="1"/>
+  <polyline points="700,150 770,132 840,158 910,108 980,120 1050,86" fill="none" stroke="#1C1B17" stroke-width="1.5"/>
+  <polyline points="1050,86 1140,58" fill="none" stroke="#A3123A" stroke-width="1.5"/>
+  <rect x="1136" y="54" width="8" height="8" fill="#A3123A"/>
+  <line x1="32" y1="216" x2="1168" y2="216" stroke="#1C1B17" stroke-width="1"/>
+</svg>

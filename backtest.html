@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BT-1 · Herd BTC Desk</title>
+    <meta name="description" content="Preregistered walk-forward of 30-day BTC momentum against Hyperliquid daily closes. The herd arm is not run." />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("herd-btc-desk.theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") {
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="run">
+        <span>TN-BTC-01</span>
+        <span class="caution">paper / untested, not financial advice</span>
+        <nav>
+          <a href="./">Desk</a>
+          <a href="./backtest.html" aria-current="page">Backtest</a>
+          <button type="button" id="theme">Theme</button>
+        </nav>
+      </header>
+      <main>
+        <h1>Walk-forward BT-1</h1>
+        <p class="lede">One frozen rule on Hyperliquid BTC daily closes, and a herd arm that is not filled in.</p>
+        <section>
+          <h2>Rule</h2>
+          <div id="rule"></div>
+        </section>
+        <section>
+          <h2 id="bt-title">Table 6. Results on the closes available today</h2>
+          <p id="bt-note" class="note">Reading daily BTC candles from Hyperliquid…</p>
+          <table aria-labelledby="bt-title">
+            <thead>
+              <tr>
+                <th>Arm</th>
+                <th class="num">Days</th>
+                <th class="num">Sum of daily net</th>
+                <th class="num">Compounded</th>
+                <th class="num">Hit rate</th>
+                <th class="num">Mean daily</th>
+                <th class="num">Max drawdown</th>
+                <th class="num">Turns</th>
+              </tr>
+            </thead>
+            <tbody id="bt-body"></tbody>
+          </table>
+          <p id="verdict" data-state="loading"></p>
+        </section>
+      </main>
+      <footer>
+        <p>Computed in this browser from public daily candles. Nothing here is a recommendation to trade.</p>
+      </footer>
+    </div>
+    <noscript>The backtest runs in the browser and needs JavaScript. The frozen wording is in docs/backtest-prereg.md of the repository.</noscript>
+    <script type="module" src="/src/backtest-main.ts"></script>
+  </body>
+</html>

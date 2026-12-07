@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Herd BTC Desk</title>
+    <meta name="description" content="A static technical note on the Hyperliquid BTC perpetual, read next to the public Herd files. Paper and untested." />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("herd-btc-desk.theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") {
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="run">
+        <span>TN-BTC-01</span>
+        <span class="caution">paper / untested, not financial advice</span>
+        <nav>
+          <a href="./" aria-current="page">Desk</a>
+          <a href="./backtest.html">Backtest</a>
+          <button type="button" id="theme">Theme</button>
+        </nav>
+      </header>
+      <main>
+        <h1>Herd BTC Desk</h1>
+        <p class="lede">Hyperliquid BTC perpetual, read next to the public Herd files. The page does not send orders.</p>
+        <p id="instrument" class="instrument" data-state="loading" aria-live="polite">Reading the Hyperliquid BTC perpetual…</p>
+        <div class="intervals" id="intervals" role="group" aria-label="Candle interval"></div>
+        <figure>
+          <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
+          <figcaption id="caption">Figure 1. HL:BTC.</figcaption>
+        </figure>
+        <fieldset class="checks">
+          <legend>Overlays</legend>
+          <label><input id="opt-vwap" type="checkbox" checked /> VWAP</label>
+          <label><input id="opt-ema21" type="checkbox" checked /> EMA 21</label>
+          <label><input id="opt-ema50" type="checkbox" checked /> EMA 50</label>
+          <label><input id="opt-bands" type="checkbox" checked /> ATR bands</label>
+          <label><input id="opt-volume" type="checkbox" checked /> Volume</label>
+          <label><input id="opt-herd" type="checkbox" checked /> Herd entries</label>
+          <label><input id="opt-wallets" type="checkbox" checked /> Wallet entries</label>
+          <label><input id="opt-walls" type="checkbox" /> Deribit walls</label>
+        </fieldset>
+        <div class="spread">
+          <section id="s1">
+            <h2 id="meter-title">Table 1. Official meter</h2>
+            <p id="meter-note" class="note">Reading meter.json…</p>
+            <table aria-labelledby="meter-title">
+              <thead><tr><th>Field</th><th>Value</th></tr></thead>
+              <tbody id="meter-body"></tbody>
+            </table>
+          </section>
+          <section id="s2">
+            <h2 id="feed-title">Table 2. BTC live feed</h2>
+            <p id="feed-note" class="note">Reading live_feed.json…</p>
+            <div class="scroll">
+              <table aria-labelledby="feed-title">
+                <thead>
+                  <tr>
+                    <th>Time</th><th>Action</th><th>Side</th><th>Tier</th>
+                    <th class="num">Size</th><th class="num">Notional</th><th class="num">Entry</th><th>Wallet</th>
+                  </tr>
+                </thead>
+                <tbody id="feed-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section id="s3">
+            <h2 id="wallet-title">Table 3. Watched wallets</h2>
+            <p id="wallet-note" class="note">Reading six public addresses…</p>
+            <div class="scroll">
+              <table aria-labelledby="wallet-title">
+                <thead>
+                  <tr>
+                    <th>Wallet</th><th>Side</th><th class="num">Size</th><th class="num">Entry</th>
+                    <th class="num">Notional</th><th class="num">Leverage</th><th class="num">uPnL</th>
+                    <th class="num">Liquidation</th><th>Move</th>
+                  </tr>
+                </thead>
+                <tbody id="wallet-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section id="s4">
+            <h2 id="account-title">Table 4. My account, read-only</h2>
+            <form id="account-form" class="form">
+              <label>Address
+                <input id="account-address" name="address" type="text" inputmode="text" spellcheck="false" autocomplete="off" placeholder="0x" />
+              </label>
+              <button type="submit">Save</button>
+              <button type="button" id="account-clear">Clear</button>
+            </form>
+            <p id="account-note" class="note">No address stored.</p>
+            <table aria-labelledby="account-title">
+              <thead><tr><th>Field</th><th class="num">Value</th></tr></thead>
+              <tbody id="account-body"></tbody>
+            </table>
+          </section>
+        </div>
+        <section id="s5">
+          <h2 id="plan-title">Table 5. Paper planner</h2>
+          <form id="plan-form" class="form">
+            <label>Side
+              <select id="plan-side">
+                <option value="long">long</option>
+                <option value="short">short</option>
+              </select>
+            </label>
+            <label>Entry
+              <input id="plan-entry" type="number" inputmode="decimal" step="0.1" min="0" />
+            </label>
+            <label>Stop
+              <input id="plan-stop" type="number" inputmode="decimal" step="0.1" min="0" />
+            </label>
+            <label>Size, BTC
+              <input id="plan-size" type="number" inputmode="decimal" step="0.00001" min="0" />
+            </label>
+            <label>Leverage
+              <input id="plan-leverage" type="number" inputmode="decimal" step="1" min="0" />
+            </label>
+          </form>
+          <p id="plan-note" class="note">Enter a side, entry, stop, size and leverage. Dollar risk is size times the stop distance. There is no risk cap.</p>
+          <table aria-labelledby="plan-title">
+            <thead><tr><th>Output</th><th class="num">Value</th></tr></thead>
+            <tbody id="plan-body"></tbody>
+          </table>
+        </section>
+      </main>
+      <footer>
+        <p>Sources: Hyperliquid public info and websocket, Herd of Top Traders <a href="https://prafullj0shi.github.io/herd-of-top-traders/data/meter.json">meter.json</a> and <a href="https://prafullj0shi.github.io/herd-of-top-traders/data/live_feed.json">live_feed.json</a>, Deribit public book summary. Chart by TradingView Lightweight Charts, Apache-2.0.</p>
+        <p>No key is stored. No order is signed. The backtest rule is <a href="./backtest.html">BT-1</a>.</p>
+      </footer>
+    </div>
+    <noscript>This desk reads public APIs in the browser and needs JavaScript. The Herd files are linked in the footer.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
