@@ -50,16 +50,47 @@
             <select id="draw-tool" aria-label="Drawing tool">
               <option value="pan">Pan</option>
               <option value="select">Select</option>
-              <option value="hline">H-line</option>
-              <option value="trend">Trend</option>
-              <option value="ray">Ray</option>
-              <option value="rect">Rect</option>
-              <option value="fib">Fib</option>
-              <option value="text">Text</option>
-              <option value="measure">Measure</option>
-              <option value="long">Long</option>
-              <option value="short">Short</option>
+              <optgroup label="Lines">
+                <option value="hline">H-line</option>
+                <option value="hray">H-ray</option>
+                <option value="trend">Trend</option>
+                <option value="ray">Ray</option>
+                <option value="arrow">Arrow</option>
+                <option value="rect">Rect</option>
+                <option value="channel">Channel</option>
+                <option value="regression">Regression</option>
+              </optgroup>
+              <optgroup label="Fibonacci">
+                <option value="fib">Fib retrace</option>
+                <option value="fibext">Fib extension</option>
+                <option value="fibtrend">Fib trend ext</option>
+                <option value="fibtime">Fib time</option>
+                <option value="fibfan">Fib fan</option>
+                <option value="fibarc">Fib arcs</option>
+                <option value="fibchannel">Fib channel</option>
+              </optgroup>
+              <optgroup label="Gann and range">
+                <option value="gannfan">Gann fan</option>
+                <option value="gannbox">Gann box</option>
+                <option value="pitchfork">Pitchfork</option>
+                <option value="schiff">Schiff fork</option>
+                <option value="pricerange">Price range</option>
+                <option value="daterange">Date range</option>
+                <option value="measure">Measure</option>
+              </optgroup>
+              <optgroup label="Patterns">
+                <option value="abcd">ABCD</option>
+                <option value="xabcd">XABCD</option>
+                <option value="elliott">Elliott 1-5</option>
+                <option value="brush">Brush</option>
+                <option value="text">Text</option>
+                <option value="long">Long</option>
+                <option value="short">Short</option>
+              </optgroup>
             </select>
+            <input id="fib-levels" type="text" value="0, 0.236, 0.382, 0.5, 0.618, 0.786, 1" aria-label="Fibonacci levels" />
+            <button type="button" id="auto-fib">Auto fib</button>
+            <button type="button" id="auto-trend">Auto trend</button>
             <button type="button" id="draw-delete">Delete</button>
             <button type="button" id="draw-lock" aria-pressed="false">Lock</button>
             <button type="button" id="draw-clear">Clear</button>
@@ -96,6 +127,7 @@
             </div>
             <figcaption id="caption">Figure 1. HL:BTC.</figcaption>
             <p id="line-legend" class="note"></p>
+            <p id="pattern-note" class="note"></p>
           </figure>
         </div>
         <aside class="rail">

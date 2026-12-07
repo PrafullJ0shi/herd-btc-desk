@@ -1,5 +1,22 @@
 import { atr, ema } from "./math";
 import type { Candle } from "./hyperliquid";
+import {
+  aroon,
+  autoTrend,
+  cci,
+  chaikinMoneyFlow,
+  donchian as donchianBands,
+  hull,
+  mfi,
+  parabolicSar,
+  roc,
+  squeezeMomentum,
+  stochRsi,
+  volumeWeightedRsi,
+  vwapBands,
+  williamsR,
+  zigzag,
+} from "./indicators";
 
 export interface StudyLine {
   name: string;
@@ -100,7 +117,7 @@ function pack(params: readonly StudyParam[]): Record<string, number> {
   return Object.fromEntries(params.map((item) => [item.key, item.value]));
 }
 
-export const STUDIES: StudyDef[] = [
+const CORE: StudyDef[] = [
   {
     id: "sma",
     name: "SMA",
@@ -280,6 +297,151 @@ export const STUDIES: StudyDef[] = [
     compute: (candles, p) => [{ name: "AVWAP", values: anchoredVwap(candles, p.bars) }],
   },
 ];
+
+const EXTRA: StudyDef[] = [
+  {
+    id: "vwap-bands",
+    name: "VWAP bands",
+    pane: "price",
+    group: "Bands",
+    params: [param("mult", "Mult", 2, 0.5, 4)],
+    compute: (candles, p) => {
+      const band = vwapBands(candles, p.mult);
+      return [
+        { name: "VWAP", values: band.mid },
+        { name: "VWAP up", values: band.upper },
+        { name: "VWAP down", values: band.lower },
+      ];
+    },
+  },
+  {
+    id: "donchian",
+    name: "Donchian",
+    pane: "price",
+    group: "Bands",
+    params: [param("length", "Length", 20, 2, 200)],
+    compute: (candles, p) => {
+      const band = donchianBands(candles, p.length);
+      return [
+        { name: "Donchian mid", values: band.mid },
+        { name: "Donchian up", values: band.upper },
+        { name: "Donchian down", values: band.lower },
+      ];
+    },
+  },
+  {
+    id: "psar",
+    name: "Parabolic SAR",
+    pane: "price",
+    group: "Trend",
+    params: [param("step", "Step", 0.02, 0.01, 0.1), param("max", "Max", 0.2, 0.05, 0.5)],
+    compute: (candles, p) => [{ name: "SAR", values: parabolicSar(candles, p.step, p.max) }],
+  },
+  {
+    id: "hull",
+    name: "Hull MA",
+    pane: "price",
+    group: "Trend",
+    params: [param("length", "Length", 16, 2, 200)],
+    compute: (candles, p) => [{ name: `Hull ${p.length}`, values: hull(candles.map((bar) => bar.close), p.length) }],
+  },
+  {
+    id: "zigzag",
+    name: "ZigZag",
+    pane: "price",
+    group: "Trend",
+    params: [param("percent", "Percent", 3, 0.5, 20)],
+    compute: (candles, p) => [{ name: "ZigZag", values: zigzag(candles, p.percent) }],
+  },
+  {
+    id: "auto-trend",
+    name: "Auto trend",
+    pane: "price",
+    group: "Trend",
+    params: [param("length", "Length", 80, 10, 400)],
+    compute: (candles, p) => [{ name: "Auto trend", values: autoTrend(candles, p.length) }],
+  },
+  {
+    id: "cci",
+    name: "CCI",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("length", "Length", 20, 2, 200)],
+    compute: (candles, p) => [{ name: "CCI", values: cci(candles, p.length) }],
+  },
+  {
+    id: "mfi",
+    name: "MFI",
+    pane: "osc",
+    group: "Volume",
+    params: [param("length", "Length", 14, 2, 100)],
+    compute: (candles, p) => [{ name: "MFI", values: mfi(candles, p.length) }],
+  },
+  {
+    id: "willr",
+    name: "Williams %R",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("length", "Length", 14, 2, 100)],
+    compute: (candles, p) => [{ name: "Williams %R", values: williamsR(candles, p.length) }],
+  },
+  {
+    id: "roc",
+    name: "ROC",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("length", "Length", 12, 1, 100)],
+    compute: (candles, p) => [{ name: "ROC", values: roc(candles.map((bar) => bar.close), p.length) }],
+  },
+  {
+    id: "stochrsi",
+    name: "Stoch RSI",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("rsi", "RSI", 14, 2, 50), param("stoch", "Stoch", 14, 2, 50)],
+    compute: (candles, p) => [{ name: "Stoch RSI", values: stochRsi(candles.map((bar) => bar.close), p.rsi, p.stoch) }],
+  },
+  {
+    id: "cmf",
+    name: "Chaikin MF",
+    pane: "osc",
+    group: "Volume",
+    params: [param("length", "Length", 20, 2, 100)],
+    compute: (candles, p) => [{ name: "CMF", values: chaikinMoneyFlow(candles, p.length) }],
+  },
+  {
+    id: "aroon",
+    name: "Aroon",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("length", "Length", 25, 2, 100)],
+    compute: (candles, p) => {
+      const line = aroon(candles, p.length);
+      return [
+        { name: "Aroon up", values: line.up },
+        { name: "Aroon down", values: line.down },
+      ];
+    },
+  },
+  {
+    id: "vwrsi",
+    name: "Volume RSI",
+    pane: "osc",
+    group: "Volume",
+    params: [param("length", "Length", 14, 2, 100)],
+    compute: (candles, p) => [{ name: "VW RSI", values: volumeWeightedRsi(candles, p.length) }],
+  },
+  {
+    id: "squeeze",
+    name: "Squeeze momentum",
+    pane: "osc",
+    group: "Oscillators",
+    params: [param("length", "Length", 20, 5, 80)],
+    compute: (candles, p) => [{ name: "Squeeze", values: squeezeMomentum(candles, p.length) }],
+  },
+];
+
+export const STUDIES: StudyDef[] = CORE.concat(EXTRA);
 
 export function studyById(id: string): StudyDef | undefined {
   return STUDIES.find((study) => study.id === id);

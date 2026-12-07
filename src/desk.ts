@@ -1,6 +1,9 @@
 import { BtcChart, CandlePane, readThemeColors, type ActiveStudy, type ChartStyle, type OverlayFlags, type PriceLineSpec } from "./lib/chartView";
-import { drawDrawings, hitDrawing, positionPlan, type Drawing, type Point } from "./drawLayer";
+import { clicksFor, drawDrawings, hitDrawing, positionPlan, type Drawing, type Point } from "./drawLayer";
 import { STUDIES, defaultParams, studyById } from "./lib/studies";
+import { autoFib } from "./lib/indicators";
+import { parseLevels, PRICE_LEVELS } from "./lib/geom";
+import { latestPatterns } from "./lib/patterns";
 import { DERIBIT_BOOK_URL, wallsFromResponse, type Walls } from "./lib/deribit";
 import {
   computeBtcMeter,
@@ -291,6 +294,13 @@ export function startDesk(): void {
     text(
       caption,
       `Figure 1. HL:BTC, ${state.interval}, ${state.candles.length} bars. VWAP resets at 00:00 UTC. EMA 21 and EMA 50 on the close. Bands are close ± 2 × ATR(14). ${socket} ${walls}`,
+    );
+    const hits = latestPatterns(state.candles);
+    text(
+      must("pattern-note"),
+      hits.length
+        ? `Candle shapes, paper: ${hits.map((hit) => hit.name).join(", ")}. A shape is not a signal.`
+        : "No classic candle shape on the latest bars.",
     );
   };
 
@@ -1213,7 +1223,8 @@ export function startDesk(): void {
     const tool = must<HTMLSelectElement>("draw-tool");
     const clear = must("draw-clear");
     let drawings = readStore<Drawing[]>(DRAW_KEY, []);
-    let draft: Point | null = null;
+    let pending: Point[] = [];
+    let brushing = false;
     let selected: string | null = null;
     const project = (point: Point) => {
       const x = chart.xOf(point.t);
@@ -1224,7 +1235,10 @@ export function startDesk(): void {
       const context = canvas.getContext("2d");
       if (!context) return;
       const colors = readThemeColors();
-      drawDrawings(context, drawings, selected, project, canvas.width, canvas.height, colors.accent, colors.ink);
+      const ghost: Drawing[] = pending.length
+        ? [{ id: "draft", kind: "brush", points: pending.slice() }]
+        : [];
+      drawDrawings(context, drawings.concat(ghost), selected, project, canvas.width, canvas.height, colors.accent, colors.ink, state.candles);
     };
     const resizeDraw = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -1236,12 +1250,12 @@ export function startDesk(): void {
     const save = () => localStorage.setItem(DRAW_KEY, JSON.stringify(drawings));
     tool.addEventListener("change", () => {
       canvas.classList.toggle("active", tool.value !== "pan");
-      draft = null;
+      pending = [];
     });
     clear.addEventListener("click", () => {
       drawings = drawings.filter((drawing) => drawing.locked);
       selected = null;
-      draft = null;
+      pending = [];
       save();
       paint();
     });
@@ -1265,42 +1279,99 @@ export function startDesk(): void {
       must<HTMLInputElement>("plan-stop").value = String(Math.round(plan.stop));
       planForm.dispatchEvent(new Event("input"));
     };
-    canvas.addEventListener("pointerdown", (event) => {
+    const pointAt = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      const time = chart.timeOf(x);
-      const price = chart.priceOf(y);
+      return { x, y, time: chart.timeOf(x), price: chart.priceOf(y) };
+    };
+    const commit = (drawing: Drawing) => {
+      drawings = drawings.concat(drawing);
+      pending = [];
+      applyPosition(drawing);
+      save();
+      paint();
+    };
+    canvas.addEventListener("pointerdown", (event) => {
+      const at = pointAt(event);
       if (tool.value === "pan" || tool.value === "select") {
-        selected = hitDrawing(drawings, x, y, project, canvas.width, canvas.height);
+        selected = hitDrawing(drawings, at.x, at.y, project, canvas.width, canvas.height);
         const current = drawings.find((drawing) => drawing.id === selected);
         must<HTMLButtonElement>("draw-lock").setAttribute("aria-pressed", current?.locked ? "true" : "false");
         if (current) applyPosition(current);
         paint();
         return;
       }
-      if (time === null || price === null) return;
+      if (at.time === null || at.price === null) return;
       canvas.classList.add("active");
-      if (tool.value === "hline") {
-        drawings = drawings.concat({ id: String(Date.now()), kind: "hline", price });
-      } else if (tool.value === "text") {
-        const text = window.prompt("Text", "note") ?? "";
-        if (!text) return;
-        drawings = drawings.concat({ id: String(Date.now()), kind: "text", a: { t: time, p: price }, text });
-      } else if (!draft) {
-        draft = { t: time, p: price };
+      const here = { t: at.time, p: at.price };
+      if (tool.value === "brush") {
+        brushing = true;
+        pending = [here];
+        canvas.setPointerCapture(event.pointerId);
         return;
-      } else {
-        const kind = tool.value === "long" || tool.value === "short" ? "position" : tool.value;
-        const side = tool.value === "short" ? "short" : tool.value === "long" ? "long" : undefined;
-        if (kind !== "trend" && kind !== "ray" && kind !== "rect" && kind !== "fib" && kind !== "measure" && kind !== "position") return;
-        const next: Drawing = { id: String(Date.now()), kind, a: draft, b: { t: time, p: price }, side };
-        drawings = drawings.concat(next);
-        draft = null;
-        applyPosition(next);
       }
-      save();
+      if (tool.value === "hline") {
+        commit({ id: String(Date.now()), kind: "hline", price: at.price });
+        return;
+      }
+      if (tool.value === "hray") {
+        commit({ id: String(Date.now()), kind: "hray", a: here });
+        return;
+      }
+      if (tool.value === "text") {
+        const note = window.prompt("Text", "note") ?? "";
+        if (!note) return;
+        commit({ id: String(Date.now()), kind: "text", a: here, text: note });
+        return;
+      }
+      pending = pending.concat(here);
+      if (pending.length < clicksFor(tool.value)) {
+        paint();
+        return;
+      }
+      const levels = parseLevels(must<HTMLInputElement>("fib-levels").value, PRICE_LEVELS);
+      const side = tool.value === "short" ? "short" : tool.value === "long" ? "long" : undefined;
+      const kind = tool.value === "long" || tool.value === "short" ? "position" : tool.value === "schiff" ? "pitchfork" : tool.value;
+      const mode = tool.value === "schiff" ? "schiff" : tool.value === "pitchfork" ? "andrews" : undefined;
+      if (pending.length === 2) {
+        commit({ id: String(Date.now()), kind: kind as "trend", a: pending[0], b: pending[1], side, levels });
+        return;
+      }
+      commit({ id: String(Date.now()), kind: kind as "channel", points: pending.slice(), levels, mode });
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!brushing) return;
+      const at = pointAt(event);
+      if (at.time === null || at.price === null) return;
+      pending = pending.concat({ t: at.time, p: at.price });
       paint();
+    });
+    canvas.addEventListener("pointerup", () => {
+      if (!brushing) return;
+      brushing = false;
+      if (pending.length > 1) commit({ id: String(Date.now()), kind: "brush", points: pending.slice() });
+      else pending = [];
+    });
+    must("auto-fib").addEventListener("click", () => {
+      const prices = autoFib(state.candles);
+      if (!prices || prices.length < 2) return;
+      const start = state.candles[0];
+      const end = state.candles[state.candles.length - 1];
+      if (!start || !end) return;
+      commit({
+        id: String(Date.now()),
+        kind: "fib",
+        a: { t: start.time, p: prices[0] },
+        b: { t: end.time, p: prices[prices.length - 1] },
+        levels: parseLevels(must<HTMLInputElement>("fib-levels").value, PRICE_LEVELS),
+      });
+    });
+    must("auto-trend").addEventListener("click", () => {
+      const end = state.candles[state.candles.length - 1];
+      const start = state.candles[Math.max(0, state.candles.length - 80)];
+      if (!start || !end) return;
+      commit({ id: String(Date.now()), kind: "regression", a: { t: start.time, p: start.close }, b: { t: end.time, p: end.close } });
     });
     chart.onView(() => paint());
     window.addEventListener("resize", resizeDraw);
