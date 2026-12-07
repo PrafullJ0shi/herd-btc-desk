@@ -14,10 +14,13 @@ export interface StudyParam {
   max: number;
 }
 
+export type StudyGroup = "Trend" | "Bands" | "Oscillators" | "Volume";
+
 export interface StudyDef {
   id: string;
   name: string;
   pane: "price" | "osc";
+  group: StudyGroup;
   params: StudyParam[];
   compute: (candles: readonly Candle[], params: Record<string, number>) => StudyLine[];
 }
@@ -102,6 +105,7 @@ export const STUDIES: StudyDef[] = [
     id: "sma",
     name: "SMA",
     pane: "price",
+    group: "Trend",
     params: [param("length", "Length", 20, 1, 400)],
     compute: (candles, p) => [{ name: `SMA ${p.length}`, values: sma(closes(candles), p.length) }],
   },
@@ -109,6 +113,7 @@ export const STUDIES: StudyDef[] = [
     id: "ema",
     name: "EMA",
     pane: "price",
+    group: "Trend",
     params: [param("length", "Length", 21, 1, 400)],
     compute: (candles, p) => [{ name: `EMA ${p.length}`, values: ema(closes(candles), p.length) }],
   },
@@ -116,6 +121,7 @@ export const STUDIES: StudyDef[] = [
     id: "wma",
     name: "WMA",
     pane: "price",
+    group: "Trend",
     params: [param("length", "Length", 20, 1, 400)],
     compute: (candles, p) => [{ name: `WMA ${p.length}`, values: wma(closes(candles), p.length) }],
   },
@@ -123,6 +129,7 @@ export const STUDIES: StudyDef[] = [
     id: "bb",
     name: "Bollinger",
     pane: "price",
+    group: "Bands",
     params: [param("length", "Length", 20, 2, 400), param("mult", "Mult", 2, 0.5, 5)],
     compute: (candles, p) => {
       const c = closes(candles);
@@ -139,6 +146,7 @@ export const STUDIES: StudyDef[] = [
     id: "keltner",
     name: "Keltner",
     pane: "price",
+    group: "Bands",
     params: [param("length", "Length", 20, 2, 400), param("mult", "Mult", 2, 0.5, 5)],
     compute: (candles, p) => {
       const mid = ema(closes(candles), p.length);
@@ -154,6 +162,7 @@ export const STUDIES: StudyDef[] = [
     id: "rsi",
     name: "RSI",
     pane: "osc",
+    group: "Oscillators",
     params: [param("length", "Length", 14, 2, 100)],
     compute: (candles, p) => [{ name: `RSI ${p.length}`, values: rsi(closes(candles), p.length) }],
   },
@@ -161,6 +170,7 @@ export const STUDIES: StudyDef[] = [
     id: "macd",
     name: "MACD",
     pane: "osc",
+    group: "Oscillators",
     params: [param("fast", "Fast", 12, 2, 100), param("slow", "Slow", 26, 2, 200), param("signal", "Signal", 9, 2, 50)],
     compute: (candles, p) => {
       const c = closes(candles);
@@ -181,6 +191,7 @@ export const STUDIES: StudyDef[] = [
     id: "stoch",
     name: "Stochastic",
     pane: "osc",
+    group: "Oscillators",
     params: [param("length", "Length", 14, 2, 100), param("smooth", "Smooth", 3, 1, 20)],
     compute: (candles, p) => {
       const k: Array<number | null> = candles.map(() => null);
@@ -205,6 +216,7 @@ export const STUDIES: StudyDef[] = [
     id: "atr",
     name: "ATR",
     pane: "osc",
+    group: "Oscillators",
     params: [param("length", "Length", 14, 2, 100)],
     compute: (candles, p) => [{ name: `ATR ${p.length}`, values: atr(candles, p.length) }],
   },
@@ -212,6 +224,7 @@ export const STUDIES: StudyDef[] = [
     id: "adx",
     name: "ADX",
     pane: "osc",
+    group: "Oscillators",
     params: [param("length", "Length", 14, 2, 100)],
     compute: (candles, p) => [{ name: `ADX ${p.length}`, values: adx(candles, p.length) }],
   },
@@ -219,6 +232,7 @@ export const STUDIES: StudyDef[] = [
     id: "obv",
     name: "OBV",
     pane: "osc",
+    group: "Volume",
     params: [],
     compute: (candles) => {
       const values: Array<number | null> = [];
@@ -237,6 +251,7 @@ export const STUDIES: StudyDef[] = [
     id: "supertrend",
     name: "Supertrend",
     pane: "price",
+    group: "Trend",
     params: [param("length", "Length", 10, 2, 100), param("mult", "Mult", 3, 0.5, 10)],
     compute: (candles, p) => [{ name: `Supertrend ${p.length}`, values: supertrend(candles, p.length, p.mult) }],
   },
@@ -244,6 +259,7 @@ export const STUDIES: StudyDef[] = [
     id: "ichimoku",
     name: "Ichimoku",
     pane: "price",
+    group: "Trend",
     params: [param("tenkan", "Tenkan", 9, 2, 50), param("kijun", "Kijun", 26, 2, 100), param("span", "Span", 52, 2, 200)],
     compute: (candles, p) => ichimoku(candles, p.tenkan, p.kijun, p.span),
   },
@@ -251,6 +267,7 @@ export const STUDIES: StudyDef[] = [
     id: "pivots",
     name: "Pivots",
     pane: "price",
+    group: "Trend",
     params: [],
     compute: (candles) => pivots(candles),
   },
@@ -258,6 +275,7 @@ export const STUDIES: StudyDef[] = [
     id: "avwap",
     name: "Anchored VWAP",
     pane: "price",
+    group: "Volume",
     params: [param("bars", "Bars back", 50, 1, 1000)],
     compute: (candles, p) => [{ name: "AVWAP", values: anchoredVwap(candles, p.bars) }],
   },

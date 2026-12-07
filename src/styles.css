@@ -213,26 +213,62 @@ figure { margin: 0; }
 
 #draw-layer.active { pointer-events: auto; cursor: crosshair; }
 
+.stage { position: relative; }
+
 .studies {
-  border: 1px solid var(--rule);
-  padding: 8px;
-  margin: 0 0 8px;
-  max-height: 280px;
+  position: absolute;
+  z-index: 8;
+  top: 48px;
+  left: 0;
+  width: min(380px, calc(100% - 16px));
+  max-height: min(440px, 62vh);
   overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  padding: 12px;
 }
 
-.study-row, .active-study {
+.studies[hidden] { display: none; }
+
+#study-search {
+  width: 100%;
+  height: 36px;
+  margin: 0 0 8px;
+}
+
+.study-group {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--rule);
+  padding: 2px 4px 2px 8px;
+  font-size: 13px;
+}
+
+.chip button, .study-row button {
+  height: 28px;
+  background: transparent;
+}
+
+.chip-settings { display: inline-flex; gap: 4px; }
+.chip-settings[hidden] { display: none; }
+.chip-settings input { width: 4.5rem; height: 28px; }
+
+.study-row {
   display: flex;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 0;
   border-bottom: 1px solid var(--rule);
   font-size: 14px;
-}
-
-.study-row button, .active-study button, .active-study input {
-  height: 32px;
 }
 
 figcaption, .note {
@@ -475,6 +511,17 @@ footer {
   .rail { display: contents; }
   .lower { display: contents; }
   .chart-wrap { height: 58vh; min-height: 0; position: relative; z-index: 0; }
+  .studies {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: calc(48px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 68vh;
+    z-index: 35;
+    border-width: 1px 0 0;
+  }
   .intervals button,
   #levels-toggle,
   #studies-open,
