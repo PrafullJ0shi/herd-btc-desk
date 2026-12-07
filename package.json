@@ -13,7 +13,8 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.2.6",
     "@fontsource/source-serif-4": "^5.2.6",
-    "lightweight-charts": "^5.0.9"
+    "lightweight-charts": "^5.0.9",
+    "pinets": "^0.13.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

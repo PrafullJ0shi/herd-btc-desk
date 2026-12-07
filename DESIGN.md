@@ -30,6 +30,8 @@ Drawings add a ray, rectangle, text, measure, and a long or short position that 
 
 Further studies, computed here: VWAP bands, Donchian, parabolic SAR, Hull, ZigZag, auto trend, CCI, MFI, Williams %R, ROC, stochastic RSI, Chaikin money flow, Aroon, volume-weighted RSI and squeeze momentum. Classic candle shapes are named under the chart. They are descriptions, not signals.
 
+Pine opens a panel with three example scripts and a source box. PineTS runs them on the candles already loaded. The repository is AGPL-3.0 because PineTS is.
+
 A Context section reads keyless public sources: Hyperliquid, OKX, Deribit, Kraken, Coinbase, mempool.space, blockchain.info, alternative.me, CoinGecko, DefiLlama USDT, and the TFTC ETF flow file (CC BY 4.0). Binance and Bybit are shown only when they answer. Basis is the venue price minus spot. Hyperliquid funding history and the session open-interest path are small lines. The liquidation ladder is the isolated formula at 10×, 20× and 40×. It is not an exchange liquidation map. A blank cell is a source that did not answer.
 
 Public trades build a cumulative delta and a volume profile (POC, VAH, VAL). Until enough prints arrive, the profile is an OHLCV estimate and is labelled as one. The top of the book is a bid/ask size imbalance. Swings, a break of structure, fair value gaps, and the golden pocket are paper readings. “Use structure” copies a pocket entry and a swing stop into the planner. It is not a signal. Price alerts, bar replay, and a paper account stay in localStorage and never call the exchange.

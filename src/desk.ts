@@ -5,6 +5,7 @@ import { autoFib } from "./lib/indicators";
 import { parseLevels, PRICE_LEVELS } from "./lib/geom";
 import { latestPatterns } from "./lib/patterns";
 import { startContext } from "./contextView";
+import { PINE_EXAMPLES, runPine } from "./lib/pine";
 import { DERIBIT_BOOK_URL, wallsFromResponse, type Walls } from "./lib/deribit";
 import {
   computeBtcMeter,
@@ -923,8 +924,47 @@ export function startDesk(): void {
   });
   chart.setCompact(phone());
   wireStudies();
+  wirePine();
   wireDrawings();
   wireLayout();
+
+  function wirePine(): void {
+    const panel = must("pine-panel");
+    const open = must<HTMLButtonElement>("pine-open");
+    const example = must<HTMLSelectElement>("pine-example");
+    const source = must<HTMLTextAreaElement>("pine-source");
+    const note = must("pine-note");
+    for (const item of PINE_EXAMPLES) {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      example.append(option);
+    }
+    const applyExample = () => {
+      const item = PINE_EXAMPLES.find((row) => row.id === example.value) ?? PINE_EXAMPLES[0];
+      source.value = item.source;
+    };
+    applyExample();
+    example.addEventListener("change", applyExample);
+    open.addEventListener("click", () => {
+      const show = panel.hasAttribute("hidden");
+      panel.toggleAttribute("hidden", !show);
+      open.setAttribute("aria-pressed", show ? "true" : "false");
+      if (show) must("studies-panel").setAttribute("hidden", "");
+    });
+    must("pine-run").addEventListener("click", () => {
+      const item = PINE_EXAMPLES.find((row) => row.id === example.value) ?? PINE_EXAMPLES[0];
+      const pane = source.value === item.source ? item.pane : "price";
+      void runPine(source.value, state.candles, pane)
+        .then((lines) => {
+          chart.setPine(lines);
+          text(note, lines.length ? `Plotted ${lines.map((line) => line.name).join(", ")}. Paper, not a signal.` : "The script returned no plots.");
+        })
+        .catch((error: unknown) => {
+          text(note, error instanceof Error ? error.message : "PineTS did not run that script.");
+        });
+    });
+  }
 
   function wireStudies(): void {
     const panel = must("studies-panel");

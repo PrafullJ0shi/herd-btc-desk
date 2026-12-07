@@ -1,12 +1,16 @@
 # Third-party notices
 
-This repository is MIT. The packages below are not part of that grant.
+This repository is AGPL-3.0. The packages below keep their own licenses.
 
 ## TradingView Lightweight Charts 5.3.0
 
 Copyright (c) TradingView, Inc.
 
-Licensed under the Apache License, Version 2.0. The chart keeps the library's attribution logo. The Apache-2.0 text is the `LICENSE` file inside the `lightweight-charts` package. No Vela or PineTS code is included. Those projects use Apache-2.0 and AGPL-3.0 respectively and are not dependencies here.
+Licensed under the Apache License, Version 2.0. The chart keeps the library's attribution logo. The Apache-2.0 text is the `LICENSE` file inside the `lightweight-charts` package.
+
+## PineTS
+
+Copyright (C) LuxAlgo. Licensed under the GNU Affero General Public License v3.0 only. It is a direct dependency (`pinets`). The examples in `src/lib/pine.ts` are written in this repository.
 
 ## IBM Plex Sans
 
