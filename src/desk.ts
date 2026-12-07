@@ -4,6 +4,7 @@ import { STUDIES, defaultParams, studyById } from "./lib/studies";
 import { autoFib } from "./lib/indicators";
 import { parseLevels, PRICE_LEVELS } from "./lib/geom";
 import { latestPatterns } from "./lib/patterns";
+import { startContext } from "./contextView";
 import { DERIBIT_BOOK_URL, wallsFromResponse, type Walls } from "./lib/deribit";
 import {
   computeBtcMeter,
@@ -1429,6 +1430,15 @@ export function startDesk(): void {
   });
 
   wireTools();
+  startContext({
+    base: import.meta.env.BASE_URL,
+    hl: () =>
+      state.ctx
+        ? { mark: state.ctx.mark, funding: state.ctx.funding, oi: state.ctx.openInterest }
+        : null,
+    walls: () => state.walls,
+    maxLeverage: () => state.maxLeverage,
+  });
 
   const socket = subscribeBtc({
     interval: state.interval,
