@@ -187,6 +187,10 @@ export class BtcChart {
     if (this.lastCandles.length) this.setCandles(this.lastCandles, false);
   }
 
+  setCompact(compact: boolean): void {
+    this.chart.priceScale("right").applyOptions({ minimumWidth: compact ? 48 : 72 });
+  }
+
   setOverlays(flags: OverlayFlags): void {
     this.vwap.applyOptions({ visible: flags.vwap });
     this.ema21.applyOptions({ visible: flags.ema21 });

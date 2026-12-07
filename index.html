@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Herd BTC Desk</title>
     <meta name="description" content="A static technical note on the Hyperliquid BTC perpetual, read next to the public Herd files. Paper and untested." />
     <script>
@@ -13,6 +13,7 @@
           t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
         document.documentElement.setAttribute("data-theme", t);
+        document.documentElement.setAttribute("data-tab", "meter");
       })();
     </script>
   </head>
@@ -25,7 +26,7 @@
         </div>
         <div id="instrument" class="tape" data-state="loading" aria-live="polite">Reading the Hyperliquid BTC perpetual…</div>
         <div id="header-meter" class="header-meter">BTC meter</div>
-        <nav>
+        <nav class="desk-nav">
           <a href="./" aria-current="page">Desk</a>
           <a href="./backtest.html">Backtest</a>
           <button type="button" id="theme">Theme</button>
@@ -36,8 +37,8 @@
         <div class="stage">
           <div class="stage-bar">
             <div class="intervals" id="intervals" role="group" aria-label="Candle interval"></div>
-            <fieldset class="checks">
-              <legend class="sr">Overlays</legend>
+            <button type="button" id="levels-toggle" aria-pressed="false">Levels</button>
+            <div class="checks" role="group" aria-label="Overlays">
               <label><input id="opt-vwap" type="checkbox" checked /> VWAP</label>
               <label><input id="opt-ema21" type="checkbox" checked /> EMA 21</label>
               <label><input id="opt-ema50" type="checkbox" checked /> EMA 50</label>
@@ -46,7 +47,7 @@
               <label><input id="opt-herd" type="checkbox" checked /> Herd</label>
               <label><input id="opt-wallets" type="checkbox" checked /> Wallets</label>
               <label><input id="opt-walls" type="checkbox" /> Walls</label>
-            </fieldset>
+            </div>
           </div>
           <figure>
             <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
@@ -101,6 +102,7 @@
               <tbody id="feed-body"></tbody>
             </table>
           </div>
+          <div id="feed-cards" class="feed-cards"></div>
         </section>
         <section id="s5">
           <h2 id="plan-title">Paper planner</h2>
@@ -154,6 +156,13 @@
         <p>Sources: Hyperliquid public info and websocket, Herd of Top Traders meter, signals, live feed and public wallets, Deribit public book summary. Chart by TradingView Lightweight Charts, Apache-2.0.</p>
         <p>No key is stored. No order is signed.</p>
       </footer>
+      <nav class="phone-tabs" aria-label="Sections">
+        <button type="button" data-tab="meter" aria-pressed="true">Meter</button>
+        <button type="button" data-tab="wallets" aria-pressed="false">Wallets</button>
+        <button type="button" data-tab="feed" aria-pressed="false">Feed</button>
+        <button type="button" data-tab="planner" aria-pressed="false">Planner</button>
+        <button type="button" data-tab="backtest" aria-pressed="false">Backtest</button>
+      </nav>
     </div>
     <noscript>This desk reads public APIs in the browser and needs JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>
