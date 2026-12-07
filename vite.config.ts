@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         desk: "index.html",
         backtest: "backtest.html",
+        lab: "lab.html",
       },
     },
   },

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab · Herd BTC Desk</title>
+    <meta name="description" content="Offline strategy lab on Hyperliquid BTC daily candles: backtesting.py arms, walk-forward, bootstrap, feature checks, dataset baselines, and a TA-Lib check. Paper and untested." />
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("herd-btc-desk.theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") {
+          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="run">
+        <span>TN-BTC-01</span>
+        <span class="caution">paper / untested, not financial advice</span>
+        <nav>
+          <a href="./">Desk</a>
+          <a href="./backtest.html">Backtest</a>
+          <a href="./lab.html" aria-current="page">Lab</a>
+          <button type="button" id="theme">Theme</button>
+        </nav>
+      </header>
+      <main>
+        <h1>Strategy lab</h1>
+        <p class="lede">Rules from published sources, re-run on Hyperliquid BTC daily candles at build time. Every number below is a paper result on past closes.</p>
+        <p id="lab-note" class="note">Reading the lab snapshot…</p>
+
+        <section>
+          <h2 id="l1-title">Table L1. Arms on the full sample</h2>
+          <p id="l1-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l1-title">
+            <thead><tr><th>Arm</th><th class="num">Trades</th><th class="num">Exposure</th><th class="num">Multiple</th><th class="num">CAGR</th><th class="num">Sharpe</th><th class="num">Max drawdown</th><th class="num">Sharpe, first half</th><th class="num">Sharpe, later half</th></tr></thead>
+            <tbody id="l1-body"></tbody>
+          </table></div>
+          <ul id="l1-rules" class="rules"></ul>
+        </section>
+
+        <section>
+          <h2 id="f1-title">Figure L1. Equity from 1, weekly, log scale</h2>
+          <div id="f1-chart" class="lab-chart" role="img" aria-labelledby="f1-title f1-note"></div>
+          <p id="f1-note" class="note"></p>
+        </section>
+
+        <section>
+          <h2 id="l2-title">Table L2. Block bootstrap of daily returns</h2>
+          <p id="l2-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l2-title">
+            <thead><tr><th>Arm</th><th class="num">Sharpe p05</th><th class="num">Sharpe p50</th><th class="num">Sharpe p95</th><th class="num">Resamples above buy and hold</th></tr></thead>
+            <tbody id="l2-body"></tbody>
+          </table></div>
+        </section>
+
+        <section>
+          <h2 id="l3-title">Table L3. Walk-forward SMA cross, one year at a time</h2>
+          <p id="l3-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l3-title">
+            <thead><tr><th>Out-of-sample year</th><th class="num">Fast / slow chosen</th><th class="num">Days</th><th class="num">Multiple</th><th class="num">Sharpe</th><th class="num">Buy and hold multiple</th><th class="num">Buy and hold Sharpe</th></tr></thead>
+            <tbody id="l3-body"></tbody>
+          </table></div>
+        </section>
+
+        <section>
+          <h2 id="l4-title">Table L4. Feature information coefficients</h2>
+          <p id="l4-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l4-title">
+            <thead><tr><th>Feature at day t</th><th class="num">IC, next day</th><th class="num">Yearly mean, t</th><th class="num">IC, next 10 days</th><th class="num">Yearly mean, t</th></tr></thead>
+            <tbody id="l4-body"></tbody>
+          </table></div>
+        </section>
+
+        <section>
+          <h2 id="l5-title">Table L5. Forecast baselines on a public test split</h2>
+          <p id="l5-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l5-title">
+            <thead><tr><th>Forecaster</th><th class="num">Mean absolute % error, days 1–4</th><th class="num">Day-4 sign hit</th><th class="num">Windows</th></tr></thead>
+            <tbody id="l5-body"></tbody>
+          </table></div>
+          <p id="l5-cross" class="note"></p>
+        </section>
+
+        <section>
+          <h2 id="l6-title">Table L6. Ten-day trend labels, base rates</h2>
+          <p id="l6-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l6-title">
+            <thead><tr><th>Split</th><th class="num">Rows</th><th class="num">Up</th><th class="num">Down</th><th class="num">No change</th><th class="num">Constant “up” hit</th><th class="num">“Up” with a lower day 10</th></tr></thead>
+            <tbody id="l6-body"></tbody>
+          </table></div>
+        </section>
+
+        <section>
+          <h2 id="l7-title">Table L7. Desk studies against TA-Lib</h2>
+          <p id="l7-note" class="note"></p>
+          <div class="wide"><table aria-labelledby="l7-title">
+            <thead><tr><th>Desk study</th><th>TA-Lib function</th><th class="num">Values compared</th><th class="num">Max relative error</th><th>Result</th></tr></thead>
+            <tbody id="l7-body"></tbody>
+          </table></div>
+        </section>
+
+        <section>
+          <h2>Sources</h2>
+          <ul id="sources" class="rules"></ul>
+        </section>
+      </main>
+      <footer>
+        <p>Computed at build time from public candles and public datasets. Funding and slippage are not modelled. Nothing here is a recommendation to trade.</p>
+      </footer>
+    </div>
+    <script type="module" src="/src/lab-main.ts"></script>
+  </body>
+</html>

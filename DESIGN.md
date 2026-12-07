@@ -36,6 +36,10 @@ A Context section reads keyless public sources: Hyperliquid, OKX, Deribit, Krake
 
 Public trades build a cumulative delta and a volume profile (POC, VAH, VAL). Until enough prints arrive, the profile is an OHLCV estimate and is labelled as one. The top of the book is a bid/ask size imbalance. Swings, a break of structure, fair value gaps, and the golden pocket are paper readings. “Use structure” copies a pocket entry and a swing stop into the planner. It is not a signal. Price alerts, bar replay, and a paper account stay in localStorage and never call the exchange.
 
+## Lab page, 7 Dec 2026
+
+`lab.html` is a third page, linked from the running header. It shows only files built before the page loads: `public/lab.json` (backtesting.py arms on Hyperliquid BTC daily candles, a yearly walk-forward, a block bootstrap, and feature information coefficients), `public/datasets.json` (forecast baselines and label base rates from two Hugging Face datasets), and `public/talib-check.json` (desk studies against TA-Lib). Tables are numbered L1–L7. Figure L1 is the only chart: buy and hold in ink, the walk-forward out-of-sample path in the accent, every other arm muted. Each table states its sample, fill rule and fee. A missing file is a sentence, not a blank table.
+
 ## Direction
 
 A reader should be able to answer four questions without scrolling past the chart:

@@ -1,0 +1,158 @@
+{
+ "reference": "TA-Lib via ta-lib-python 0.8.4",
+ "sample": "Hyperliquid BTC 1d, 2025-11-02 to 2026-12-06, last 200 bars compared",
+ "rows": [
+  {
+   "id": "sma",
+   "talib": "SMA(20)",
+   "compared": 200,
+   "maxRelError": 0,
+   "lastRelError": 0,
+   "verdict": "match"
+  },
+  {
+   "id": "ema",
+   "talib": "EMA(21)",
+   "compared": 200,
+   "maxRelError": 7.85e-14,
+   "lastRelError": 5.96e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "wma",
+   "talib": "WMA(20)",
+   "compared": 200,
+   "maxRelError": 8.2e-14,
+   "lastRelError": 7.74e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "dema",
+   "talib": "DEMA(21)",
+   "compared": 200,
+   "maxRelError": 9.2e-14,
+   "lastRelError": 9.2e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "tema",
+   "talib": "TEMA(21)",
+   "compared": 200,
+   "maxRelError": 8.04e-14,
+   "lastRelError": 2.31e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "kama",
+   "talib": "KAMA(10)",
+   "compared": 200,
+   "maxRelError": 9.17e-14,
+   "lastRelError": 4.67e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "bb",
+   "talib": "BBANDS(20, 2, 2)",
+   "compared": 600,
+   "maxRelError": 9.04e-14,
+   "lastRelError": 8.56e-14,
+   "verdict": "match"
+  },
+  {
+   "id": "rsi",
+   "talib": "RSI(14)",
+   "compared": 200,
+   "maxRelError": 2.76e-10,
+   "lastRelError": 2.13e-10,
+   "verdict": "match"
+  },
+  {
+   "id": "macd",
+   "talib": "MACD(12, 26, 9)",
+   "compared": 600,
+   "maxRelError": 8.93e-10,
+   "lastRelError": 8.15e-13,
+   "verdict": "match"
+  },
+  {
+   "id": "stoch",
+   "talib": "STOCH(14, 1, 3)",
+   "compared": 400,
+   "maxRelError": 1.19e-8,
+   "lastRelError": 1.68e-10,
+   "verdict": "match"
+  },
+  {
+   "id": "atr",
+   "talib": "ATR(14)",
+   "compared": 200,
+   "maxRelError": 9.85e-8,
+   "lastRelError": 4.7e-13,
+   "verdict": "match"
+  },
+  {
+   "id": "adx",
+   "talib": "ADX(14)",
+   "compared": 200,
+   "maxRelError": 0.00000221,
+   "lastRelError": 5.09e-11,
+   "verdict": "converges"
+  },
+  {
+   "id": "obv",
+   "talib": "OBV",
+   "compared": 200,
+   "maxRelError": 1.53e-15,
+   "lastRelError": 8.56e-16,
+   "verdict": "match"
+  },
+  {
+   "id": "cci",
+   "talib": "CCI(20)",
+   "compared": 200,
+   "maxRelError": 9.76e-9,
+   "lastRelError": 2.13e-11,
+   "verdict": "match"
+  },
+  {
+   "id": "mfi",
+   "talib": "MFI(14)",
+   "compared": 200,
+   "maxRelError": 2.85e-10,
+   "lastRelError": 1.3e-10,
+   "verdict": "match"
+  },
+  {
+   "id": "willr",
+   "talib": "WILLR(14)",
+   "compared": 200,
+   "maxRelError": 4.07e-9,
+   "lastRelError": 2.09e-11,
+   "verdict": "match"
+  },
+  {
+   "id": "roc",
+   "talib": "ROC(12)",
+   "compared": 200,
+   "maxRelError": 9.63e-8,
+   "lastRelError": 1.33e-10,
+   "verdict": "match"
+  },
+  {
+   "id": "aroon",
+   "talib": "AROON(25)",
+   "compared": 400,
+   "maxRelError": 0,
+   "lastRelError": 0,
+   "verdict": "match"
+  },
+  {
+   "id": "psar",
+   "talib": "SAR(0.02, 0.2)",
+   "compared": 200,
+   "maxRelError": 8.15e-14,
+   "lastRelError": 0,
+   "verdict": "match"
+  }
+ ]
+}

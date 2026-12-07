@@ -1,0 +1,126 @@
+{
+  "generatedAt": "2026-12-07T18:01:16.783560+00:00",
+  "sources": [
+    {
+      "id": "tahamajs/bitcoin-prediction-dataset-60d-4d",
+      "license": "MIT",
+      "url": "https://huggingface.co/datasets/tahamajs/bitcoin-prediction-dataset-60d-4d"
+    },
+    {
+      "id": "tahamajs/Bitcoin-Long-Term-Trend-and-Price-Prediction-Dataset",
+      "license": "Apache-2.0 (stated in the dataset card)",
+      "url": "https://huggingface.co/datasets/tahamajs/Bitcoin-Long-Term-Trend-and-Price-Prediction-Dataset"
+    }
+  ],
+  "d1": {
+    "split": "test",
+    "windows": 103,
+    "from": "2021-03-05",
+    "to": "2023-12-21",
+    "results": {
+      "persistence": {
+        "mape": 0.03832,
+        "signHit": null,
+        "signN": 0
+      },
+      "drift60": {
+        "mape": 0.03901,
+        "signHit": 0.534,
+        "signN": 103
+      },
+      "chronosBoltTiny": {
+        "mape": 0.04361,
+        "signHit": 0.466,
+        "signN": 103
+      }
+    }
+  },
+  "d2": {
+    "allDays": {
+      "days": 1092,
+      "from": "2021-01-01",
+      "to": "2023-12-28",
+      "medianAbsDiff": 0.00081,
+      "p95AbsDiff": 0.00347
+    },
+    "hlVolumePositive": {
+      "days": 306,
+      "from": "2023-02-26",
+      "to": "2023-12-28",
+      "medianAbsDiff": 0.00063,
+      "p95AbsDiff": 0.0021
+    },
+    "hlZeroVolume": {
+      "days": 786,
+      "from": "2021-01-01",
+      "to": "2023-02-25",
+      "medianAbsDiff": 0.00091,
+      "p95AbsDiff": 0.00395
+    }
+  },
+  "d3": {
+    "train": {
+      "n": 2565,
+      "counts": {
+        "down": 982,
+        "no change": 272,
+        "up": 1311
+      },
+      "majority": "up",
+      "majorityHit": 0.511,
+      "alwaysUpHit": 0.511,
+      "withLastPrice": 1783,
+      "upButDay10Lower": 0.058,
+      "downButDay10Higher": 0.077,
+      "day10Move": {
+        "down": {
+          "min": -0.4396,
+          "median": -0.069,
+          "max": 0.1993
+        },
+        "up": {
+          "min": -0.2975,
+          "median": 0.0793,
+          "max": 1.783
+        },
+        "no change": {
+          "min": -0.1042,
+          "median": 0.0026,
+          "max": 0.1916
+        }
+      }
+    },
+    "validation": {
+      "n": 286,
+      "counts": {
+        "down": 128,
+        "no change": 29,
+        "up": 129
+      },
+      "majority": "up",
+      "majorityHit": 0.451,
+      "alwaysUpHit": 0.451,
+      "withLastPrice": 189,
+      "upButDay10Lower": 0.071,
+      "downButDay10Higher": 0.057,
+      "day10Move": {
+        "no change": {
+          "min": -0.1389,
+          "median": 0.001,
+          "max": 0.029
+        },
+        "down": {
+          "min": -0.4503,
+          "median": -0.0689,
+          "max": 0.0208
+        },
+        "up": {
+          "min": -0.0483,
+          "median": 0.0662,
+          "max": 0.4124
+        }
+      }
+    }
+  },
+  "note": "Summary numbers only. No dataset rows are published. Paper / untested, not financial advice."
+}

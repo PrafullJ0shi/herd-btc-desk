@@ -5,13 +5,16 @@ import {
   autoTrend,
   cci,
   chaikinMoneyFlow,
+  dema,
   donchian as donchianBands,
   hull,
+  kama,
   mfi,
   parabolicSar,
   roc,
   squeezeMomentum,
   stochRsi,
+  tema,
   volumeWeightedRsi,
   vwapBands,
   williamsR,
@@ -253,7 +256,8 @@ const CORE: StudyDef[] = [
     params: [],
     compute: (candles) => {
       const values: Array<number | null> = [];
-      let acc = 0;
+      // Starts at the first bar's volume, as TA-Lib OBV does.
+      let acc = candles[0]?.volume ?? 0;
       for (let i = 0; i < candles.length; i += 1) {
         if (i > 0) {
           if (candles[i].close > candles[i - 1].close) acc += candles[i].volume;
@@ -344,6 +348,30 @@ const EXTRA: StudyDef[] = [
     group: "Trend",
     params: [param("length", "Length", 16, 2, 200)],
     compute: (candles, p) => [{ name: `Hull ${p.length}`, values: hull(candles.map((bar) => bar.close), p.length) }],
+  },
+  {
+    id: "dema",
+    name: "DEMA",
+    pane: "price",
+    group: "Trend",
+    params: [param("length", "Length", 21, 2, 200)],
+    compute: (candles, p) => [{ name: `DEMA ${p.length}`, values: dema(candles.map((bar) => bar.close), p.length) }],
+  },
+  {
+    id: "tema",
+    name: "TEMA",
+    pane: "price",
+    group: "Trend",
+    params: [param("length", "Length", 21, 2, 200)],
+    compute: (candles, p) => [{ name: `TEMA ${p.length}`, values: tema(candles.map((bar) => bar.close), p.length) }],
+  },
+  {
+    id: "kama",
+    name: "KAMA",
+    pane: "price",
+    group: "Trend",
+    params: [param("length", "Length", 10, 2, 200)],
+    compute: (candles, p) => [{ name: `KAMA ${p.length}`, values: kama(candles.map((bar) => bar.close), p.length) }],
   },
   {
     id: "zigzag",
