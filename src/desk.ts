@@ -194,7 +194,9 @@ export function startDesk(): void {
 
   const paintLines = () => {
     const lines: PriceLineSpec[] = [];
-    if (must<HTMLInputElement>("opt-herd").checked) {
+    const showLevels = !phone() || levelsOn();
+    chart.setCompact(phone());
+    if (showLevels && must<HTMLInputElement>("opt-herd").checked) {
       for (const row of state.herdLines) {
         lines.push({
           price: row.entry,
@@ -204,7 +206,7 @@ export function startDesk(): void {
         });
       }
     }
-    if (must<HTMLInputElement>("opt-wallets").checked) {
+    if (showLevels && must<HTMLInputElement>("opt-wallets").checked) {
       for (const row of state.wallets) {
         if (!row.position || row.position.side === "flat" || row.position.entry === null) continue;
         lines.push({
@@ -215,11 +217,11 @@ export function startDesk(): void {
         });
       }
     }
-    if (state.account && state.account.side !== "flat" && state.account.entry !== null) {
-      lines.push({ price: state.account.entry, title: "acct entry", kind: "entry" });
+    if (showLevels && state.account && state.account.side !== "flat" && state.account.entry !== null) {
+      lines.push({ price: state.account.entry, title: "acct entry", kind: "entry", axisLabel: !phone() });
     }
-    if (state.account?.liquidation !== null && state.account?.liquidation !== undefined) {
-      lines.push({ price: state.account.liquidation, title: "acct liq", kind: "liq" });
+    if (showLevels && state.account?.liquidation !== null && state.account?.liquidation !== undefined) {
+      lines.push({ price: state.account.liquidation, title: "acct liq", kind: "liq", axisLabel: !phone() });
     }
     for (const order of state.tpsl) {
       const kindName = order.orderType.toLowerCase().includes("take")
@@ -227,12 +229,12 @@ export function startDesk(): void {
         : order.orderType.toLowerCase().includes("stop")
           ? "sl"
           : order.orderType;
-      lines.push({ price: order.triggerPx, title: `acct ${kindName}`, kind: "tpsl" });
+      if (showLevels) lines.push({ price: order.triggerPx, title: `acct ${kindName}`, kind: "tpsl", axisLabel: !phone() });
     }
-    if (wallCheck.checked && state.walls) {
-      lines.push({ price: state.walls.putWall, title: "put wall", kind: "wall" });
-      lines.push({ price: state.walls.callWall, title: "call wall", kind: "wall" });
-      lines.push({ price: state.walls.maxPain, title: "max pain", kind: "wall" });
+    if (wallCheck.checked && state.walls && showLevels) {
+      lines.push({ price: state.walls.putWall, title: "put wall", kind: "wall", axisLabel: !phone() });
+      lines.push({ price: state.walls.callWall, title: "call wall", kind: "wall", axisLabel: !phone() });
+      lines.push({ price: state.walls.maxPain, title: "max pain", kind: "wall", axisLabel: !phone() });
     }
     chart.setPriceLines(lines);
     paintLegend(lines);
@@ -240,6 +242,10 @@ export function startDesk(): void {
 
   const paintLegend = (lines: PriceLineSpec[]) => {
     lineLegend.replaceChildren();
+    if (phone() && !levelsOn()) {
+      text(lineLegend, "Levels are off. Tap Levels to inspect herd and wallet prices.");
+      return;
+    }
     const tagged = lines.filter((line) => line.kind === "herd" || line.kind === "wallet");
     if (!tagged.length) {
       text(lineLegend, "Herd and wallet prices are drawn on the chart. Their names stay in this line so the axis stays readable.");
@@ -268,14 +274,18 @@ export function startDesk(): void {
     );
   };
 
-  const stat = (label: string, value: string) => {
+  const stat = (label: string, value: string, kind: string) => {
     const span = document.createElement("span");
+    span.className = kind;
     span.append(document.createTextNode(`${label} `));
     const strong = document.createElement("b");
     strong.textContent = value;
     span.append(strong);
     return span;
   };
+
+  const phone = () => window.matchMedia("(max-width: 767px)").matches;
+  const levelsOn = () => document.documentElement.dataset.levels === "on";
 
   const paintInstrument = () => {
     const mark = state.ctx?.mark ?? state.candles.at(-1)?.close ?? null;
@@ -289,12 +299,16 @@ export function startDesk(): void {
     const change = prev && prev > 0 ? pctRatio(mark / prev - 1) : "n/a";
     const funding = state.ctx?.funding ?? null;
     const oi = state.ctx?.openInterest ?? null;
-    instrument.append(
-      stat("Mark", pxDesk(mark)),
-      stat("24h", change),
-      stat("Funding", funding === null ? "n/a" : `${pctRatio(funding, 4)}/h`),
-      stat("OI", oi === null ? "n/a" : `${compactUsd(oi * mark)}`),
+    const main = document.createElement("div");
+    main.className = "tape-main";
+    const more = document.createElement("div");
+    more.className = "tape-more";
+    main.append(stat("Mark", pxDesk(mark), "stat-mark"), stat("24h", change, "stat-change"));
+    more.append(
+      stat("Funding", funding === null ? "n/a" : `${pctRatio(funding, 4)}/h`, "stat-funding"),
+      stat("OI", oi === null ? "n/a" : compactUsd(oi * mark), "stat-oi"),
     );
+    instrument.append(main, more);
     instrument.dataset.state = "ready";
   };
 
@@ -444,7 +458,10 @@ export function startDesk(): void {
       span.textContent = mark;
       labels.append(span);
     }
-    btcScale.append(track, labels);
+    const big = document.createElement("div");
+    big.className = "btc-big";
+    big.textContent = `${btc.score > 0 ? "+" : ""}${btc.score.toFixed(1)} ${btc.label}`;
+    btcScale.append(big, track, labels);
     const d = btc.drivers;
     const biggest = d.biggest ? `${d.biggest.short} ${d.biggest.side} ${money(d.biggest.notional)}` : "none";
     text(
@@ -469,6 +486,8 @@ export function startDesk(): void {
 
   function renderFeed(): void {
     feedBody.replaceChildren();
+    const cards = must("feed-cards");
+    cards.replaceChildren();
     for (const event of state.events) {
       const tr = document.createElement("tr");
       const side = cell(event.side);
@@ -486,6 +505,32 @@ export function startDesk(): void {
         wallet,
       );
       feedBody.append(tr);
+      const card = document.createElement("div");
+      card.className = "frow";
+      const top = document.createElement("div");
+      top.className = "frow-top";
+      const when = document.createElement("span");
+      when.textContent = shortIst(event.tsIst, event.tsUnix);
+      const action = document.createElement("span");
+      action.textContent = event.action;
+      const sideBit = document.createElement("span");
+      sideBit.textContent = event.side;
+      if (event.side === "long") sideBit.classList.add("side-long");
+      if (event.side === "short") sideBit.classList.add("side-short");
+      const notion = document.createElement("span");
+      notion.className = "num";
+      notion.textContent = money(event.notional);
+      top.append(when, action, sideBit, notion);
+      const meta = document.createElement("div");
+      meta.className = "frow-meta";
+      const link = document.createElement("a");
+      link.href = `${EXPLORER}${event.wallet}`;
+      link.rel = "noreferrer";
+      link.target = "_blank";
+      link.textContent = shortAddr(event.wallet).slice(0, 6);
+      meta.append(link, document.createTextNode(` · entry ${pxDesk(event.entry)} · ${event.tier}`));
+      card.append(top, meta);
+      cards.append(card);
     }
   }
 
@@ -821,6 +866,30 @@ export function startDesk(): void {
     paintLines();
   });
   text(themeButton, `Theme, ${document.documentElement.dataset.theme === "dark" ? "dark" : "light"}`);
+
+  document.documentElement.dataset.tab = "meter";
+  document.documentElement.dataset.levels = "off";
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".phone-tabs button")) {
+    button.addEventListener("click", () => {
+      const tab = button.dataset.tab ?? "meter";
+      document.documentElement.dataset.tab = tab;
+      for (const other of document.querySelectorAll<HTMLButtonElement>(".phone-tabs button")) {
+        other.setAttribute("aria-pressed", other === button ? "true" : "false");
+      }
+    });
+  }
+  const levelsButton = must<HTMLButtonElement>("levels-toggle");
+  levelsButton.addEventListener("click", () => {
+    const next = document.documentElement.dataset.levels === "on" ? "off" : "on";
+    document.documentElement.dataset.levels = next;
+    levelsButton.setAttribute("aria-pressed", next === "on" ? "true" : "false");
+    paintLines();
+  });
+  window.addEventListener("resize", () => {
+    chart.setCompact(phone());
+    paintLines();
+  });
+  chart.setCompact(phone());
 
   for (const interval of INTERVALS) {
     const button = document.createElement("button");
