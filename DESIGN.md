@@ -24,6 +24,8 @@ The official meter lists every coin in `meter.json`. Labels are recomputed at +3
 
 The BTC meter uses the v1-30 formulas and leaves an input out when BTC has no data. It is labelled as computed on the page, not an official call.
 
+Studies (SMA, EMA, WMA, Bollinger, Keltner, RSI, MACD, stochastic, ATR, ADX, OBV, Supertrend, Ichimoku, pivots, anchored VWAP) are computed in this repository. Oscillators use a lower pane. Chart type, log scale, drawings, and the active studies are kept in localStorage. There is no Pine editor: PineTS is AGPL-3.0 and this repository stays MIT.
+
 ## Direction
 
 A reader should be able to answer four questions without scrolling past the chart:

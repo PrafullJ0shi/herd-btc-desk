@@ -1,10 +1,13 @@
 import {
+  AreaSeries,
+  BarSeries,
   CandlestickSeries,
   ColorType,
   createChart,
   HistogramSeries,
   LineSeries,
   LineStyle,
+  PriceScaleMode,
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
@@ -12,7 +15,15 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { atr, ATR_MULT, ATR_PERIOD, ema, EMA_FAST, EMA_SLOW, sessionVwap, stopBands } from "./math";
+import { heikinAshi, studyById } from "./studies";
+
+export interface ActiveStudy {
+  id: string;
+  params: Record<string, number>;
+}
 import type { Candle } from "./hyperliquid";
+
+export type ChartStyle = "candle" | "bar" | "line" | "area" | "heikin";
 
 export interface ThemeColors {
   bg: string;
@@ -94,6 +105,14 @@ export class BtcChart {
   private priceLines: IPriceLine[] = [];
   private lastCandles: Candle[] = [];
   private followOnNext = true;
+  private style: ChartStyle = "candle";
+  private bars: ISeriesApi<"Bar">;
+  private closeLine: ISeriesApi<"Line">;
+  private area: ISeriesApi<"Area">;
+  private studySeries: ISeriesApi<"Line">[] = [];
+  private oscReady = false;
+  private viewListeners: Array<() => void> = [];
+  private activeStudies: ActiveStudy[] = [];
 
   constructor(container: HTMLElement, colors: ThemeColors) {
     this.colors = colors;
@@ -138,6 +157,19 @@ export class BtcChart {
     this.ema50 = this.chart.addSeries(LineSeries, this.lineOptions(colors.muted, LineStyle.Dashed));
     this.upper = this.chart.addSeries(LineSeries, this.lineOptions(colors.rule, LineStyle.Dashed));
     this.lower = this.chart.addSeries(LineSeries, this.lineOptions(colors.rule, LineStyle.Dashed));
+    this.bars = this.chart.addSeries(BarSeries, { upColor: colors.up, downColor: colors.down, visible: false });
+    this.closeLine = this.chart.addSeries(LineSeries, { color: colors.ink, lineWidth: 2, visible: false, priceLineVisible: false, lastValueVisible: false });
+    this.area = this.chart.addSeries(AreaSeries, {
+      lineColor: colors.ink,
+      topColor: colors.muted,
+      bottomColor: colors.bg,
+      visible: false,
+      priceLineVisible: false,
+      lastValueVisible: false,
+    });
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+      for (const listener of this.viewListeners) listener();
+    });
   }
 
   private candleOptions(colors: ThemeColors) {
@@ -191,6 +223,92 @@ export class BtcChart {
     this.chart.priceScale("right").applyOptions({ minimumWidth: compact ? 48 : 72 });
   }
 
+  setStyle(style: ChartStyle): void {
+    this.style = style;
+    if (this.lastCandles.length) this.setCandles(this.lastCandles, false);
+  }
+
+  setLog(on: boolean): void {
+    this.chart.priceScale("right").applyOptions({ mode: on ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal });
+  }
+
+  onView(listener: () => void): void {
+    this.viewListeners.push(listener);
+  }
+
+  xOf(timeMs: number): number | null {
+    const x = this.chart.timeScale().timeToCoordinate(toTime(timeMs));
+    return x === null ? null : x;
+  }
+
+  yOf(price: number): number | null {
+    const y = this.candles.priceToCoordinate(price);
+    return y === null ? null : y;
+  }
+
+  timeOf(x: number): number | null {
+    const time = this.chart.timeScale().coordinateToTime(x);
+    return typeof time === "number" ? time * 1000 : null;
+  }
+
+  priceOf(y: number): number | null {
+    const price = this.candles.coordinateToPrice(y);
+    return price === null ? null : price;
+  }
+
+  setActiveStudies(studies: readonly ActiveStudy[]): void {
+    this.activeStudies = studies.map((study) => ({ id: study.id, params: { ...study.params } }));
+    this.paintStudies();
+  }
+
+  private paintStudies(): void {
+    for (const series of this.studySeries) this.chart.removeSeries(series);
+    this.studySeries = [];
+    const price: { values: Array<number | null> }[] = [];
+    const osc: { values: Array<number | null> }[] = [];
+    for (const item of this.activeStudies) {
+      const def = studyById(item.id);
+      if (!def) continue;
+      const lines = def.compute(this.lastCandles, item.params);
+      (def.pane === "osc" ? osc : price).push(...lines);
+    }
+    const palette = [this.colors.accent, this.colors.up, this.colors.down, this.colors.ink, this.colors.muted];
+    price.forEach((line, index) => {
+      const series = this.chart.addSeries(LineSeries, {
+        color: palette[index % palette.length],
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false,
+      });
+      series.setData(linePoints(this.lastCandles, line.values));
+      this.studySeries.push(series);
+    });
+    let oscPane = this.chart.panes()[1];
+    if (osc.length && !oscPane) {
+      oscPane = this.chart.addPane();
+      this.oscReady = true;
+    }
+    const panes = this.chart.panes();
+    if (panes.length > 1) {
+      const total = panes.reduce((sum, pane) => sum + pane.getHeight(), 0) || 640;
+      panes[0].setHeight(Math.max(220, Math.round(total * 0.72)));
+      panes[1].setHeight(Math.max(100, Math.round(total * 0.28)));
+    }
+    osc.forEach((line, index) => {
+      const host = this.chart.panes()[1];
+      if (!host) return;
+      const series = host.addSeries(LineSeries, {
+        color: palette[index % palette.length],
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: true,
+      });
+      series.setData(linePoints(this.lastCandles, line.values));
+      this.studySeries.push(series);
+    });
+  }
+
   setOverlays(flags: OverlayFlags): void {
     this.vwap.applyOptions({ visible: flags.vwap });
     this.ema21.applyOptions({ visible: flags.ema21 });
@@ -205,21 +323,29 @@ export class BtcChart {
     this.lastCandles = candles.slice();
     const logical = this.chart.timeScale().getVisibleLogicalRange();
     const following = !logical || logical.to >= prevCount - 1.5 || fit;
-    const closes = candles.map((bar) => bar.close);
+    const shown = this.style === "heikin" ? heikinAshi(candles) : candles;
+    const closes = shown.map((bar) => bar.close);
     const fast = ema(closes, EMA_FAST);
     const slow = ema(closes, EMA_SLOW);
     const ranges = atr(candles, ATR_PERIOD);
     const bands = stopBands(closes, ranges, ATR_MULT);
     const vwap = sessionVwap(candles);
-    this.candles.setData(
-      candles.map((bar) => ({
-        time: toTime(bar.time),
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-      })),
-    );
+    const ohlc = shown.map((bar) => ({
+      time: toTime(bar.time),
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+    }));
+    const showCandles = this.style === "candle" || this.style === "heikin";
+    this.candles.applyOptions({ visible: showCandles });
+    this.bars.applyOptions({ visible: this.style === "bar" });
+    this.closeLine.applyOptions({ visible: this.style === "line" });
+    this.area.applyOptions({ visible: this.style === "area" });
+    this.candles.setData(ohlc);
+    this.bars.setData(ohlc);
+    this.closeLine.setData(ohlc.map((bar) => ({ time: bar.time, value: bar.close })));
+    this.area.setData(ohlc.map((bar) => ({ time: bar.time, value: bar.close })));
     this.volume.setData(
       candles.map((bar) => ({
         time: toTime(bar.time),
@@ -240,6 +366,7 @@ export class BtcChart {
     } else if (!following && logical) {
       this.chart.timeScale().setVisibleLogicalRange(logical);
     }
+    this.paintStudies();
   }
 
   setPriceLines(lines: readonly PriceLineSpec[]): void {

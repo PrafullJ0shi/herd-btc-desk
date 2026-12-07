@@ -38,6 +38,22 @@
           <div class="stage-bar">
             <div class="intervals" id="intervals" role="group" aria-label="Candle interval"></div>
             <button type="button" id="levels-toggle" aria-pressed="false">Levels</button>
+            <button type="button" id="studies-open" aria-pressed="false">Studies</button>
+            <button type="button" id="log-toggle" aria-pressed="false">Log</button>
+            <select id="chart-style" aria-label="Chart type">
+              <option value="candle">Candles</option>
+              <option value="heikin">Heikin</option>
+              <option value="bar">Bars</option>
+              <option value="line">Line</option>
+              <option value="area">Area</option>
+            </select>
+            <select id="draw-tool" aria-label="Drawing tool">
+              <option value="none">Draw</option>
+              <option value="hline">H-line</option>
+              <option value="trend">Trend</option>
+              <option value="fib">Fib</option>
+            </select>
+            <button type="button" id="draw-clear">Clear</button>
             <div class="checks" role="group" aria-label="Overlays">
               <label><input id="opt-vwap" type="checkbox" checked /> VWAP</label>
               <label><input id="opt-ema21" type="checkbox" checked /> EMA 21</label>
@@ -50,7 +66,14 @@
             </div>
           </div>
           <figure>
-            <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
+            <div id="studies-panel" class="studies" hidden>
+              <input id="study-search" type="search" placeholder="Search studies" aria-label="Search studies" />
+              <div id="study-list"></div>
+            </div>
+            <div class="chart-wrap">
+              <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
+              <canvas id="draw-layer"></canvas>
+            </div>
             <figcaption id="caption">Figure 1. HL:BTC.</figcaption>
             <p id="line-legend" class="note"></p>
           </figure>
