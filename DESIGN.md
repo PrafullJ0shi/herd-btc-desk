@@ -12,7 +12,7 @@ The first screen is a desk, not a stack of tables.
 2. The chart takes the rest of the first screen (`calc(100vh - 168px)`, at least 640 px). A 360 px rail sits to its right: official meter coins, the computed BTC scale, watched wallets, and the read-only account.
 3. Below that, the live feed and the paper planner sit side by side, then a short BT-1 table.
 
-From 768 px to 1100 px the chart is about half the viewport and the rail becomes two columns. Below 768 px the page is a phone desk: a sticky bar with mark, 24h change and the BTC meter, funding and open interest on a second line, a chart at 58% of the viewport height, one scrolling row of 44 px controls, and a bottom tab bar (Meter, Wallets, Feed, Planner, Backtest). Herd and wallet prices stay off the phone chart until Levels is on. Feed rows stack. The planner fields stack and use a decimal keyboard. Body text on a phone is 16 px. The page does not scroll sideways at 360 px, and the chart follows the box when the phone rotates.
+From 768 px to 1100 px the chart is about half the viewport and the rail becomes two columns. Below 768 px the page is a phone desk: a sticky bar with mark, 24h change and the BTC meter, funding and open interest on a second line, a chart at 58% of the viewport height, one scrolling row of 44 px controls, and a bottom tab bar (Meter, Wallets, Feed, Planner, Backtest, Flow). Herd and wallet prices stay off the phone chart until Levels is on. Feed rows stack. The planner fields stack and use a decimal keyboard. Body text on a phone is 16 px. The page does not scroll sideways at 360 px, and the chart follows the box when the phone rotates.
 
 Type scale is 12, 13, 14, 15, 16, 20, 22. Body text is 15 px. Tables are 14 px. Timestamps in the feed are `18:06 IST`. Prices at or above 1,000 print as whole numbers with a thousands separator. Notionals at or above 1,000 print as `$1.2M`.
 
@@ -25,6 +25,10 @@ The official meter lists every coin in `meter.json`. Labels are recomputed at +3
 The BTC meter uses the v1-30 formulas and leaves an input out when BTC has no data. It is labelled as computed on the page, not an official call.
 
 Studies (SMA, EMA, WMA, Bollinger, Keltner, RSI, MACD, stochastic, ATR, ADX, OBV, Supertrend, Ichimoku, pivots, anchored VWAP) are computed in this repository. Oscillators use a lower pane. Chart type, log scale, drawings, and the active studies are kept in localStorage. There is no Pine editor: PineTS is AGPL-3.0 and this repository stays MIT.
+
+Drawings add a ray, rectangle, text, measure, and a long or short position that fills the paper planner. A drawing can be selected, deleted, or locked. Clear leaves locked drawings. The chart can be one, two, or four BTC panes (15m, 4h, 1d beside the main interval) with the crosshair time shared. The layout choice is stored in this browser.
+
+Public trades build a cumulative delta and a volume profile (POC, VAH, VAL). Until enough prints arrive, the profile is an OHLCV estimate and is labelled as one. The top of the book is a bid/ask size imbalance. Swings, a break of structure, fair value gaps, and the golden pocket are paper readings. “Use structure” copies a pocket entry and a swing stop into the planner. It is not a signal. Price alerts, bar replay, and a paper account stay in localStorage and never call the exchange.
 
 ## Direction
 

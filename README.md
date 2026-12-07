@@ -30,6 +30,10 @@ The first layout was a long scroll. This is the desk.
 
 ![The desk at a phone width](docs/screenshots/desk-mobile.png)
 
+![Four BTC panes, 1h, 15m, 4h and 1d](docs/screenshots/layout-4-desktop.png)
+
+![Public-trade delta, volume profile, structure and the local paper account](docs/screenshots/flow-desktop.png)
+
 The dark desk screenshot includes an example typed into the planner (entry 47,000, stop 46,000, 0.5 BTC, 10×). Those numbers are not a position and not a default. The light screenshot is the page before anything is typed.
 
 ## Architecture
@@ -44,7 +48,7 @@ The dark desk screenshot includes an example typed into the planner (entry 47,00
 | Put wall, call wall, max pain | Deribit `public/get_book_summary_by_currency` for BTC options, drawn only when the check is on |
 | Planner and BT-1 | Local arithmetic. BT-1 then uses the daily closes |
 
-The chart is TradingView Lightweight Charts (Apache-2.0). VWAP, the two EMAs and the ATR bands are computed in this repository. Vela and PineTS are not dependencies.
+The chart is TradingView Lightweight Charts (Apache-2.0). VWAP, the two EMAs and the ATR bands are computed in this repository. Studies, drawings (including a long/short position that fills the planner), a 1/2/4 BTC layout, public-trade delta and volume profile, a paper structure reading, local alerts, bar replay, and a local paper account are in this repository too. The volume profile is labelled as an OHLCV estimate until trade prints arrive. Vela and PineTS are not dependencies. The paper account never sends an order.
 
 ## Meter
 

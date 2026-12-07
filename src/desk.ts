@@ -1,5 +1,5 @@
-import { BtcChart, readThemeColors, type ActiveStudy, type ChartStyle, type OverlayFlags, type PriceLineSpec } from "./lib/chartView";
-import { drawDrawings, type Drawing, type Point } from "./drawLayer";
+import { BtcChart, CandlePane, readThemeColors, type ActiveStudy, type ChartStyle, type OverlayFlags, type PriceLineSpec } from "./lib/chartView";
+import { drawDrawings, hitDrawing, positionPlan, type Drawing, type Point } from "./drawLayer";
 import { STUDIES, defaultParams, studyById } from "./lib/studies";
 import { DERIBIT_BOOK_URL, wallsFromResponse, type Walls } from "./lib/deribit";
 import {
@@ -32,6 +32,7 @@ import {
   fetchCandles,
   fetchDailyBars,
   fetchFundingRates,
+  fetchL2Book,
   fetchProtection,
   INTERVALS,
   isAddress,
@@ -43,7 +44,11 @@ import {
   type Candle,
   type Interval,
   type TpSlOrder,
+  type TradePrint,
 } from "./lib/hyperliquid";
+import { candleProfile, cumulativeDelta, depthSummary, tradeProfile } from "./lib/orderflow";
+import { breakOfStructure, openFairValueGaps, structurePlan } from "./lib/structure";
+import { crossed, paperClose, paperMark, paperOpen, PAPER_START, type AlertLevel, type PaperState } from "./lib/deskTools";
 import { isLargeMove, planTrade, sizeMoveUsd, type Plan } from "./lib/planner";
 import { runBacktest, verdictSentence } from "./lib/backtest";
 
@@ -327,11 +332,12 @@ export function startDesk(): void {
     instrument.dataset.state = "ready";
   };
 
+  let replaying = false;
   const scheduleCandles = (fit: boolean) => {
     if (frame) cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       frame = 0;
-      chart.setCandles(state.candles, fit);
+      if (!replaying) chart.setCandles(state.candles, fit);
       paintCaption();
       paintInstrument();
     });
@@ -907,6 +913,7 @@ export function startDesk(): void {
   chart.setCompact(phone());
   wireStudies();
   wireDrawings();
+  wireLayout();
 
   function wireStudies(): void {
     const panel = must("studies-panel");
@@ -1036,28 +1043,188 @@ export function startDesk(): void {
     render();
   }
 
+  let checkMark: (mark: number) => void = () => {};
+  let noteTrades: (prints: TradePrint[]) => void = () => {};
+
+  function wireTools(): void {
+    const ALERT_KEY = "herd-btc-desk.alerts";
+    const PAPER_KEY = "herd-btc-desk.paper";
+    let alerts = readStore<AlertLevel[]>(ALERT_KEY, []);
+    let paper = readStore<PaperState>(PAPER_KEY, PAPER_START);
+    let previous: number | null = null;
+    let replayAt: number | null = null;
+    const prints: TradePrint[] = [];
+    const flow = must("flow-note");
+    const structure = must("structure-note");
+    const paperNote = must("paper-note");
+    const list = must("alert-list");
+    const paintPaper = () => {
+      const mark = state.ctx?.mark ?? state.candles.at(-1)?.close ?? 0;
+      text(paperNote, `Paper equity ${usd(paperMark(paper, mark))}. ${paper.side} ${paper.qty || 0} @ ${paper.entry || "—"}. Local only.`);
+    };
+    const paintAlerts = () => {
+      list.replaceChildren();
+      for (const alert of alerts) {
+        const item = document.createElement("li");
+        item.textContent = `${pxDesk(alert.price)} ${alert.note}`;
+        list.append(item);
+      }
+    };
+    const paintFlow = async () => {
+      const profile = prints.length >= 20 ? tradeProfile(prints) : candleProfile(state.candles);
+      const book = await fetchL2Book();
+      const depth = book ? depthSummary(book.bids, book.asks) : null;
+      const bos = breakOfStructure(state.candles);
+      const gaps = openFairValueGaps(state.candles);
+      const lastGap = gaps.at(-1);
+      text(
+        flow,
+        profile
+          ? `CVD ${cumulativeDelta(prints).toFixed(3)} BTC. POC ${pxDesk(profile.poc)}, VAL ${pxDesk(profile.val)}, VAH ${pxDesk(profile.vah)} (${profile.source}). Depth imbalance ${depth?.imbalance === null || depth?.imbalance === undefined ? "—" : depth.imbalance.toFixed(2)}.`
+          : "Waiting for candles.",
+      );
+      text(
+        structure,
+        `Last structure read: ${bos}. Open gaps ${gaps.length}${lastGap ? `, latest ${lastGap.side} ${pxDesk(lastGap.bottom)}–${pxDesk(lastGap.top)}` : ""}. Paper, untested.`,
+      );
+      paintPaper();
+    };
+    must("struct-plan").addEventListener("click", () => {
+      const plan = structurePlan(state.candles);
+      if (!plan) {
+        text(structure, "Not enough swings to fill the planner.");
+        return;
+      }
+      must<HTMLSelectElement>("plan-side").value = plan.side;
+      must<HTMLInputElement>("plan-entry").value = String(Math.round(plan.entry));
+      must<HTMLInputElement>("plan-stop").value = String(Math.round(plan.stop));
+      text(structure, plan.note);
+      planForm.dispatchEvent(new Event("input"));
+    });
+    const showReplay = () => {
+      if (replayAt === null) return;
+      chart.setCandles(state.candles.slice(0, replayAt), true);
+    };
+    must("replay-back").addEventListener("click", () => {
+      replaying = true;
+      replayAt = Math.max(30, state.candles.length - 80);
+      showReplay();
+    });
+    must("replay-step").addEventListener("click", () => {
+      if (replayAt === null) replayAt = Math.max(30, state.candles.length - 80);
+      replayAt = Math.min(state.candles.length, replayAt + 1);
+      showReplay();
+      if (replayAt >= state.candles.length) {
+        replayAt = null;
+        replaying = false;
+      }
+    });
+    must("replay-live").addEventListener("click", () => {
+      replaying = false;
+      replayAt = null;
+      chart.setCandles(state.candles, true);
+    });
+    must<HTMLFormElement>("alert-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const price = Number(must<HTMLInputElement>("alert-price").value);
+      if (!(price > 0)) return;
+      if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+      alerts = alerts.concat({ id: String(Date.now()), price, note: "local" });
+      localStorage.setItem(ALERT_KEY, JSON.stringify(alerts));
+      paintAlerts();
+    });
+    must("paper-open").addEventListener("click", () => {
+      const side = must<HTMLSelectElement>("plan-side").value === "short" ? "short" : "long";
+      const qty = Number(must<HTMLInputElement>("plan-size").value);
+      const entry = Number(must<HTMLInputElement>("plan-entry").value) || state.ctx?.mark || 0;
+      paper = paperOpen(paper, side, qty, entry);
+      localStorage.setItem(PAPER_KEY, JSON.stringify(paper));
+      paintPaper();
+    });
+    must("paper-close").addEventListener("click", () => {
+      const mark = state.ctx?.mark ?? state.candles.at(-1)?.close ?? 0;
+      paper = paperClose(paper, mark);
+      localStorage.setItem(PAPER_KEY, JSON.stringify(paper));
+      paintPaper();
+    });
+    checkMark = (mark) => {
+      for (const alert of alerts) {
+        if (!crossed(previous, mark, alert.price)) continue;
+        text(flow, `Alert ${pxDesk(alert.price)} crossed at ${pxDesk(mark)}.`);
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("Herd BTC Desk", { body: `${pxDesk(alert.price)} crossed` });
+        }
+      }
+      previous = mark;
+      paintPaper();
+    };
+    noteTrades = (batch) => {
+      prints.push(...batch);
+      if (prints.length > 2000) prints.splice(0, prints.length - 2000);
+      void paintFlow();
+    };
+    paintAlerts();
+    void paintFlow();
+    setInterval(() => void paintFlow(), 20_000);
+  }
+
+  function wireLayout(): void {
+    const grid = must("chart-grid");
+    const panes = [must("chart-b"), must("chart-c"), must("chart-d")].map((node) => new CandlePane(node, readThemeColors()));
+    const slotIntervals = ["15m", "4h", "1d"] as const;
+    let syncing = false;
+    const fan = (time: number, price: number, origin: number) => {
+      if (syncing) return;
+      syncing = true;
+      if (origin !== 0) chart.showTime(time, price);
+      panes.forEach((pane, index) => {
+        if (index + 1 !== origin) pane.showTime(time, price);
+      });
+      syncing = false;
+    };
+    chart.onCrosshair((time, price) => fan(time, price, 0));
+    panes.forEach((pane, index) => pane.onCrosshair((time, price) => fan(time, price, index + 1)));
+    const fill = (index: number) => {
+      void fetchCandles(slotIntervals[index]).then((candles) => panes[index].setCandles(candles));
+    };
+    const setLayout = (layout: string) => {
+      grid.dataset.layout = layout;
+      for (const button of must("layout-switch").querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", button.dataset.layout === layout ? "true" : "false");
+      }
+      if (layout === "2" || layout === "4") fill(0);
+      if (layout === "4") {
+        fill(1);
+        fill(2);
+      }
+      localStorage.setItem("herd-btc-desk.layout", layout);
+    };
+    must("layout-switch").addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement).closest("button");
+      if (button?.dataset.layout) setLayout(button.dataset.layout);
+    });
+    must("layout-save").addEventListener("click", () => localStorage.setItem("herd-btc-desk.layout", grid.dataset.layout ?? "1"));
+    const saved = localStorage.getItem("herd-btc-desk.layout");
+    if (saved === "2" || saved === "4") setLayout(saved);
+  }
+
   function wireDrawings(): void {
     const canvas = must<HTMLCanvasElement>("draw-layer");
     const tool = must<HTMLSelectElement>("draw-tool");
     const clear = must("draw-clear");
     let drawings = readStore<Drawing[]>(DRAW_KEY, []);
     let draft: Point | null = null;
+    let selected: string | null = null;
+    const project = (point: Point) => {
+      const x = chart.xOf(point.t);
+      const y = chart.yOf(point.p);
+      return x === null || y === null ? null : { x, y };
+    };
     const paint = () => {
       const context = canvas.getContext("2d");
       if (!context) return;
       const colors = readThemeColors();
-      drawDrawings(
-        context,
-        drawings,
-        (point) => {
-          const x = chart.xOf(point.t);
-          const y = chart.yOf(point.p);
-          return x === null || y === null ? null : { x, y };
-        },
-        canvas.width,
-        colors.accent,
-        colors.ink,
-      );
+      drawDrawings(context, drawings, selected, project, canvas.width, canvas.height, colors.accent, colors.ink);
     };
     const resizeDraw = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -1068,34 +1235,70 @@ export function startDesk(): void {
     };
     const save = () => localStorage.setItem(DRAW_KEY, JSON.stringify(drawings));
     tool.addEventListener("change", () => {
-      canvas.classList.toggle("active", tool.value !== "none");
+      canvas.classList.toggle("active", tool.value !== "pan");
       draft = null;
     });
     clear.addEventListener("click", () => {
-      drawings = [];
+      drawings = drawings.filter((drawing) => drawing.locked);
+      selected = null;
       draft = null;
       save();
       paint();
     });
+    must("draw-delete").addEventListener("click", () => {
+      drawings = drawings.filter((drawing) => drawing.id !== selected || drawing.locked);
+      selected = null;
+      save();
+      paint();
+    });
+    must<HTMLButtonElement>("draw-lock").addEventListener("click", () => {
+      drawings = drawings.map((drawing) => (drawing.id === selected ? { ...drawing, locked: !drawing.locked } : drawing));
+      const current = drawings.find((drawing) => drawing.id === selected);
+      must<HTMLButtonElement>("draw-lock").setAttribute("aria-pressed", current?.locked ? "true" : "false");
+      save();
+    });
+    const applyPosition = (drawing: Drawing) => {
+      const plan = positionPlan(drawing);
+      if (!plan) return;
+      must<HTMLSelectElement>("plan-side").value = plan.side;
+      must<HTMLInputElement>("plan-entry").value = String(Math.round(plan.entry));
+      must<HTMLInputElement>("plan-stop").value = String(Math.round(plan.stop));
+      planForm.dispatchEvent(new Event("input"));
+    };
     canvas.addEventListener("pointerdown", (event) => {
-      if (tool.value === "none") return;
       const rect = canvas.getBoundingClientRect();
-      const time = chart.timeOf(event.clientX - rect.left);
-      const price = chart.priceOf(event.clientY - rect.top);
-      if (time === null || price === null) return;
-      if (tool.value === "hline") {
-        drawings = drawings.concat({ id: String(Date.now()), kind: "hline", price });
-        save();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const time = chart.timeOf(x);
+      const price = chart.priceOf(y);
+      if (tool.value === "pan" || tool.value === "select") {
+        selected = hitDrawing(drawings, x, y, project, canvas.width, canvas.height);
+        const current = drawings.find((drawing) => drawing.id === selected);
+        must<HTMLButtonElement>("draw-lock").setAttribute("aria-pressed", current?.locked ? "true" : "false");
+        if (current) applyPosition(current);
         paint();
         return;
       }
-      if (!draft) {
+      if (time === null || price === null) return;
+      canvas.classList.add("active");
+      if (tool.value === "hline") {
+        drawings = drawings.concat({ id: String(Date.now()), kind: "hline", price });
+      } else if (tool.value === "text") {
+        const text = window.prompt("Text", "note") ?? "";
+        if (!text) return;
+        drawings = drawings.concat({ id: String(Date.now()), kind: "text", a: { t: time, p: price }, text });
+      } else if (!draft) {
         draft = { t: time, p: price };
         return;
+      } else {
+        const kind = tool.value === "long" || tool.value === "short" ? "position" : tool.value;
+        const side = tool.value === "short" ? "short" : tool.value === "long" ? "long" : undefined;
+        if (kind !== "trend" && kind !== "ray" && kind !== "rect" && kind !== "fib" && kind !== "measure" && kind !== "position") return;
+        const next: Drawing = { id: String(Date.now()), kind, a: draft, b: { t: time, p: price }, side };
+        drawings = drawings.concat(next);
+        draft = null;
+        applyPosition(next);
       }
-      const kind = tool.value === "fib" ? "fib" : "trend";
-      drawings = drawings.concat({ id: String(Date.now()), kind, a: draft, b: { t: time, p: price } });
-      draft = null;
       save();
       paint();
     });
@@ -1154,6 +1357,8 @@ export function startDesk(): void {
     void refreshAccount();
   });
 
+  wireTools();
+
   const socket = subscribeBtc({
     interval: state.interval,
     onCandle: (candle) => {
@@ -1165,7 +1370,9 @@ export function startDesk(): void {
       state.ctx = ctx;
       state.readAt = Date.now();
       paintInstrument();
+      if (typeof ctx.mark === "number") checkMark(ctx.mark);
     },
+    onTrades: (prints) => noteTrades(prints),
     onStatus: setSocket,
   });
 

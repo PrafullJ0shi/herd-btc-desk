@@ -195,17 +195,27 @@ figure { margin: 0; }
 
 .chart-wrap {
   position: relative;
-  height: calc(100vh - 168px);
-  min-height: 640px;
+  min-height: 280px;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
+#chart-grid { display: grid; gap: 8px; min-width: 0; }
+#chart-grid > .chart-wrap { min-width: 0; }
+#chart-grid[data-layout="1"] .mini { display: none; }
+#chart-grid[data-layout="1"] > .chart-wrap { height: calc(100vh - 168px); min-height: 640px; }
+#chart-grid[data-layout="2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#chart-grid[data-layout="2"] .mini:nth-child(n + 3) { display: none; }
+#chart-grid[data-layout="2"] > .chart-wrap,
+#chart-grid[data-layout="4"] > .chart-wrap { height: calc(50vh - 20px); min-height: 280px; }
+#chart-grid[data-layout="4"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.tool-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 
-#chart { width: 100%; height: 100%; min-height: 0; }
+#chart, .mini > div { width: 100%; height: 100%; min-height: 0; }
 
 #draw-layer {
   position: absolute;
   inset: 0;
+  z-index: 4;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -454,7 +464,7 @@ footer {
     gap: 24px;
   }
   #s1 { grid-column: 1 / -1; }
-  .chart-wrap { height: 52vh; min-height: 420px; }
+  #chart-grid[data-layout="1"] > .chart-wrap { height: 52vh; min-height: 420px; }
   .lower { grid-template-columns: 1fr 1fr; }
 }
 
@@ -510,7 +520,9 @@ footer {
   .workspace { display: block; }
   .rail { display: contents; }
   .lower { display: contents; }
-  .chart-wrap { height: 58vh; min-height: 0; position: relative; z-index: 0; }
+  #chart-grid[data-layout="1"] > .chart-wrap { height: 58vh; min-height: 0; }
+  #chart-grid[data-layout="2"] > .chart-wrap,
+  #chart-grid[data-layout="4"] > .chart-wrap { height: 32vh; min-height: 160px; }
   .studies {
     position: fixed;
     top: auto;
@@ -556,7 +568,7 @@ footer {
   .checks { flex-wrap: nowrap; }
   .phone-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
@@ -581,13 +593,14 @@ footer {
     background: var(--band);
     border-bottom: 2px solid var(--accent);
   }
-  #s1, #s2, #s3, #s4, #s5, #s6, footer { display: none; }
+  #s1, #s2, #s3, #s4, #s5, #s6, #s7, footer { display: none; }
   html[data-tab="meter"] #s1,
   html[data-tab="wallets"] #s3,
   html[data-tab="wallets"] #s4,
   html[data-tab="feed"] #s2,
   html[data-tab="planner"] #s5,
-  html[data-tab="backtest"] #s6 { display: block; }
+  html[data-tab="backtest"] #s6,
+  html[data-tab="flow"] #s7 { display: block; }
   #s2 .scroll { display: none; }
   .feed-cards { display: block; max-height: none; }
   .frow { padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
