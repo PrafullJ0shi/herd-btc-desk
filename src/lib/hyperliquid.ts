@@ -195,7 +195,7 @@ export function parseMaxLeverage(meta: unknown): number | null {
   return null;
 }
 
-export async function fetchFundingRates(startTime: number): Promise<number[]> {
+export async function fetchFundingPoints(startTime: number): Promise<{ time: number; rate: number }[]> {
   const raw = await info({ type: "fundingHistory", coin: "BTC", startTime });
   if (!Array.isArray(raw)) return [];
   const rows: { time: number; rate: number }[] = [];
@@ -208,7 +208,11 @@ export async function fetchFundingRates(startTime: number): Promise<number[]> {
     rows.push({ time, rate });
   }
   rows.sort((a, b) => a.time - b.time);
-  return rows.map((row) => row.rate);
+  return rows;
+}
+
+export async function fetchFundingRates(startTime: number): Promise<number[]> {
+  return (await fetchFundingPoints(startTime)).map((row) => row.rate);
 }
 
 export async function fetchCandles(interval: Interval, bars = CHART_BARS, now = Date.now()): Promise<Candle[]> {

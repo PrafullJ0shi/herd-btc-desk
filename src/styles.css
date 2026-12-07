@@ -568,8 +568,8 @@ footer {
   }
   .checks { flex-wrap: nowrap; }
   .phone-tabs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
     position: fixed;
     left: 0;
     right: 0;
@@ -594,14 +594,16 @@ footer {
     background: var(--band);
     border-bottom: 2px solid var(--accent);
   }
-  #s1, #s2, #s3, #s4, #s5, #s6, #s7, footer { display: none; }
+  #s1, #s2, #s3, #s4, #s5, #s6, #s7, #s8, footer { display: none; }
   html[data-tab="meter"] #s1,
   html[data-tab="wallets"] #s3,
   html[data-tab="wallets"] #s4,
   html[data-tab="feed"] #s2,
   html[data-tab="planner"] #s5,
   html[data-tab="backtest"] #s6,
-  html[data-tab="flow"] #s7 { display: block; }
+  html[data-tab="flow"] #s7,
+  html[data-tab="context"] #s8 { display: block; }
+  .phone-tabs button { flex: 0 0 auto; min-width: 64px; }
   #s2 .scroll { display: none; }
   .feed-cards { display: block; max-height: none; }
   .frow { padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
