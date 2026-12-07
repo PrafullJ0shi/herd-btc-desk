@@ -113,7 +113,7 @@ Price lines on the candle series, each titled on the axis:
 | Line | Source | Stroke |
 | --- | --- | --- |
 | Herd entry | Up to six BTC live-feed rows with an entry and absolute notional ≥ $100,000, largest per wallet | Accent, dashed |
-| Watched entry | Each of the six wallets that holds BTC | Ink, dashed |
+| Watched entry | Each of the six wallets that holds BTC. The line is drawn; the axis title is omitted because Table 3 already gives the entry, and a second title collides with the herd titles when the prices sit together. | Ink, dashed |
 | Account entry | `clearinghouseState` entry for the stored address | Ink, solid |
 | Account liquidation | The venue's `liquidationPx` when it is a number | Accent, dotted |
 | Account TP / SL | `frontendOpenOrders` rows with `coin` BTC and `isPositionTpsl` true | Ink, dotted |
