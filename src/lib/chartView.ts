@@ -396,6 +396,78 @@ export class BtcChart {
     return { color: this.colors.ink, style: LineStyle.Dashed, width: 1 };
   }
 
+  onCrosshair(listener: (timeMs: number, price: number) => void): void {
+    this.chart.subscribeCrosshairMove((param) => {
+      if (typeof param.time !== "number") return;
+      const row = param.seriesData.get(this.candles) as { close?: number } | undefined;
+      listener(param.time * 1000, row?.close ?? this.lastCandles.at(-1)?.close ?? 0);
+    });
+  }
+
+  showTime(timeMs: number, price: number): void {
+    this.chart.setCrosshairPosition(price, toTime(timeMs), this.candles);
+  }
+
+  destroy(): void {
+    this.chart.remove();
+  }
+}
+
+export class CandlePane {
+  private chart: IChartApi;
+  private series: ISeriesApi<"Candlestick">;
+
+  constructor(container: HTMLElement, colors: ThemeColors) {
+    this.chart = createChart(container, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: colors.bg },
+        textColor: colors.muted,
+        fontFamily: '"IBM Plex Sans", sans-serif',
+        fontSize: 11,
+        attributionLogo: false,
+      },
+      grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+      rightPriceScale: { borderColor: colors.rule },
+      timeScale: { borderColor: colors.rule, timeVisible: true },
+    });
+    this.series = this.chart.addSeries(CandlestickSeries, {
+      upColor: colors.bg,
+      downColor: colors.down,
+      borderUpColor: colors.up,
+      borderDownColor: colors.down,
+      wickUpColor: colors.up,
+      wickDownColor: colors.down,
+    });
+  }
+
+  setCandles(candles: readonly Candle[]): void {
+    this.series.setData(
+      candles.map((bar) => ({
+        time: toTime(bar.time),
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+      })),
+    );
+    const span = Math.min(120, candles.length);
+    this.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, candles.length - span), to: candles.length + 2 });
+  }
+
+  showTime(timeMs: number, price: number): void {
+    this.chart.setCrosshairPosition(price, toTime(timeMs), this.series);
+  }
+
+  onCrosshair(listener: (timeMs: number, price: number) => void): void {
+    this.chart.subscribeCrosshairMove((param) => {
+      if (typeof param.time !== "number") return;
+      const row = param.seriesData.get(this.series) as { close?: number } | undefined;
+      if (row?.close === undefined) return;
+      listener(param.time * 1000, row.close);
+    });
+  }
+
   destroy(): void {
     this.chart.remove();
   }

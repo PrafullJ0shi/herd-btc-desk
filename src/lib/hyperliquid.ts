@@ -259,11 +259,49 @@ export async function fetchProtection(user: string): Promise<{ tpsl: TpSlOrder[]
 
 export type SocketStatus = "live" | "down";
 
+export interface BookLevel { px: number; sz: number }
+
+export async function fetchL2Book(): Promise<{ bids: BookLevel[]; asks: BookLevel[] } | null> {
+  const raw = await info({ type: "l2Book", coin: "BTC" });
+  return parseL2(raw);
+}
+
+export function parseL2(raw: unknown): { bids: BookLevel[]; asks: BookLevel[] } | null {
+  const levels = (raw as { levels?: unknown[] } | null)?.levels;
+  if (!Array.isArray(levels) || levels.length < 2) return null;
+  const side = (rows: unknown): BookLevel[] =>
+    Array.isArray(rows)
+      ? rows
+          .map((row) => {
+            const level = row as { px?: string; sz?: string };
+            const px = Number(level.px);
+            const sz = Number(level.sz);
+            return Number.isFinite(px) && Number.isFinite(sz) ? { px, sz } : null;
+          })
+          .filter((level): level is BookLevel => level !== null)
+      : [];
+  return { bids: side(levels[0]), asks: side(levels[1]) };
+}
+
+export interface TradePrint { time: number; px: number; sz: number; buy: boolean }
+
+export function parseTrades(raw: unknown): TradePrint[] {
+  const rows = Array.isArray(raw) ? raw : [];
+  return rows.flatMap((row) => {
+    const trade = row as { time?: number; px?: string; sz?: string; side?: string };
+    const px = Number(trade.px);
+    const sz = Number(trade.sz);
+    if (!Number.isFinite(px) || !Number.isFinite(sz)) return [];
+    return [{ time: Number(trade.time) || 0, px, sz, buy: trade.side === "B" }];
+  });
+}
+
 export function subscribeBtc(opts: {
   interval: Interval;
   onCandle: (candle: Candle) => void;
   onCtx: (ctx: AssetCtx) => void;
   onStatus: (status: SocketStatus) => void;
+  onTrades?: (trades: TradePrint[]) => void;
 }): { setInterval: (interval: Interval) => void; close: () => void } {
   let interval = opts.interval;
   let ws: WebSocket | null = null;
@@ -286,6 +324,7 @@ export function subscribeBtc(opts: {
       opts.onStatus("live");
       socket.send(JSON.stringify({ method: "subscribe", subscription: { type: "candle", coin: "BTC", interval } }));
       socket.send(JSON.stringify({ method: "subscribe", subscription: { type: "activeAssetCtx", coin: "BTC" } }));
+      if (opts.onTrades) socket.send(JSON.stringify({ method: "subscribe", subscription: { type: "trades", coin: "BTC" } }));
       clearPing();
       ping = setInterval(() => {
         if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ method: "ping" }));
@@ -307,6 +346,9 @@ export function subscribeBtc(opts: {
       } else if (channel === "activeAssetCtx") {
         const ctx = parseAssetCtx(data);
         if (ctx) opts.onCtx(ctx);
+      } else if (channel === "trades" && opts.onTrades) {
+        const prints = parseTrades(data);
+        if (prints.length) opts.onTrades(prints);
       }
     });
     const schedule = () => {

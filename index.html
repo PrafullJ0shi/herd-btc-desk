@@ -48,12 +48,27 @@
               <option value="area">Area</option>
             </select>
             <select id="draw-tool" aria-label="Drawing tool">
-              <option value="none">Draw</option>
+              <option value="pan">Pan</option>
+              <option value="select">Select</option>
               <option value="hline">H-line</option>
               <option value="trend">Trend</option>
+              <option value="ray">Ray</option>
+              <option value="rect">Rect</option>
               <option value="fib">Fib</option>
+              <option value="text">Text</option>
+              <option value="measure">Measure</option>
+              <option value="long">Long</option>
+              <option value="short">Short</option>
             </select>
+            <button type="button" id="draw-delete">Delete</button>
+            <button type="button" id="draw-lock" aria-pressed="false">Lock</button>
             <button type="button" id="draw-clear">Clear</button>
+            <div class="intervals" id="layout-switch" role="group" aria-label="Chart layout">
+              <button type="button" data-layout="1" aria-pressed="true">1</button>
+              <button type="button" data-layout="2" aria-pressed="false">2</button>
+              <button type="button" data-layout="4" aria-pressed="false">4</button>
+            </div>
+            <button type="button" id="layout-save">Save</button>
             <div class="checks" role="group" aria-label="Overlays">
               <label><input id="opt-vwap" type="checkbox" checked /> VWAP</label>
               <label><input id="opt-ema21" type="checkbox" checked /> EMA 21</label>
@@ -70,9 +85,14 @@
               <input id="study-search" type="search" placeholder="Search studies" aria-label="Search studies" />
               <div id="study-list"></div>
             </div>
-            <div class="chart-wrap">
-              <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
-              <canvas id="draw-layer"></canvas>
+            <div id="chart-grid" data-layout="1">
+              <div class="chart-wrap">
+                <div id="chart" role="img" aria-label="HL:BTC candles with VWAP, two EMAs, ATR stop bands and volume"></div>
+                <canvas id="draw-layer"></canvas>
+              </div>
+              <div class="chart-wrap mini"><div id="chart-b"></div></div>
+              <div class="chart-wrap mini"><div id="chart-c"></div></div>
+              <div class="chart-wrap mini"><div id="chart-d"></div></div>
             </div>
             <figcaption id="caption">Figure 1. HL:BTC.</figcaption>
             <p id="line-legend" class="note"></p>
@@ -175,6 +195,27 @@
         </div>
         <p class="note">The full table, the frozen rule and the herd arm that is not run are on the <a href="./backtest.html">backtest page</a>.</p>
       </section>
+      <section id="s7">
+        <h2>Flow, structure, paper</h2>
+        <p id="flow-note" class="note">Public trades and the top of the book. Volume profile from candles is an estimate until prints arrive.</p>
+        <p id="structure-note" class="note">Structure is a paper reading of swings, gaps and the golden pocket. It is not a signal.</p>
+        <div class="tool-row">
+          <button type="button" id="struct-plan">Use structure</button>
+          <button type="button" id="replay-back">Replay</button>
+          <button type="button" id="replay-step">Step</button>
+          <button type="button" id="replay-live">Live</button>
+          <button type="button" id="paper-open">Paper open</button>
+          <button type="button" id="paper-close">Paper close</button>
+        </div>
+        <form id="alert-form" class="form">
+          <label>Alert price
+            <input id="alert-price" type="number" inputmode="decimal" step="1" min="0" />
+          </label>
+          <button type="submit">Add alert</button>
+        </form>
+        <ul id="alert-list"></ul>
+        <p id="paper-note" class="note">The paper account stays in this browser. It never sends an order.</p>
+      </section>
       <footer>
         <p>Sources: Hyperliquid public info and websocket, Herd of Top Traders meter, signals, live feed and public wallets, Deribit public book summary. Chart by TradingView Lightweight Charts, Apache-2.0.</p>
         <p>No key is stored. No order is signed.</p>
@@ -185,6 +226,7 @@
         <button type="button" data-tab="feed" aria-pressed="false">Feed</button>
         <button type="button" data-tab="planner" aria-pressed="false">Planner</button>
         <button type="button" data-tab="backtest" aria-pressed="false">Backtest</button>
+        <button type="button" data-tab="flow" aria-pressed="false">Flow</button>
       </nav>
     </div>
     <noscript>This desk reads public APIs in the browser and needs JavaScript.</noscript>
