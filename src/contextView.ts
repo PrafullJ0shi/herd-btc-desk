@@ -131,6 +131,7 @@ export function startContext(host: ContextHost): { noteLiq: (text: string) => vo
     paint(root, readContext(bundle, hl, host.walls()), funding.map((point) => point.rate), oi, hl?.mark ?? null, host.maxLeverage(), liqNote);
   };
   void render();
+  void loadModel(host.base);
   setInterval(() => void render(), 60_000);
   try {
     const socket = new WebSocket("wss://ws.okx.com:8443/ws/v5/public");
@@ -149,4 +150,39 @@ export function startContext(host: ContextHost): { noteLiq: (text: string) => vo
     liqNote = "OKX liquidation stream did not open from this browser.";
   }
   return { noteLiq: (text) => { liqNote = text; } };
+}
+
+async function loadModel(base: string): Promise<void> {
+  const note = document.getElementById("model-note");
+  if (!note) return;
+  try {
+    const response = await fetch(`${base}model-view.json`);
+    if (!response.ok) {
+      note.textContent = "No model snapshot was published with this build. Paper / untested, not financial advice.";
+      return;
+    }
+    const view = (await response.json()) as {
+      status?: string;
+      model?: string;
+      generatedAt?: string;
+      horizon?: { step: number; p50: number }[];
+      backtest?: { days?: number; hit?: number; meanError?: number };
+      note?: string;
+    };
+    const last = view.horizon?.at(-1);
+    const back = view.backtest;
+    note.textContent = [
+      "Model view, paper / untested, not financial advice.",
+      view.model ? view.model : "No foundation model ran.",
+      view.status ?? "",
+      view.generatedAt ? `snapshot ${view.generatedAt}` : "",
+      last ? `day ${last.step} median ${Math.round(last.p50)}` : "",
+      back && back.days ? `MV-1 ${back.days} days, hit ${back.hit}, mean error ${back.meanError}` : "",
+      view.note ?? "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  } catch {
+    note.textContent = "The model snapshot did not load. Paper / untested, not financial advice.";
+  }
 }

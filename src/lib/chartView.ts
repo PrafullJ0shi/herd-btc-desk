@@ -113,6 +113,8 @@ export class BtcChart {
   private oscReady = false;
   private viewListeners: Array<() => void> = [];
   private activeStudies: ActiveStudy[] = [];
+  private pineSeries: ISeriesApi<"Line">[] = [];
+  private pineLines: { pane: "price" | "osc"; values: Array<number | null> }[] = [];
 
   constructor(container: HTMLElement, colors: ThemeColors) {
     this.colors = colors;
@@ -367,6 +369,32 @@ export class BtcChart {
       this.chart.timeScale().setVisibleLogicalRange(logical);
     }
     this.paintStudies();
+    this.paintPine();
+  }
+
+  setPine(lines: readonly { pane: "price" | "osc"; values: Array<number | null> }[]): void {
+    this.pineLines = lines.map((line) => ({ pane: line.pane, values: line.values.slice() }));
+    this.paintPine();
+  }
+
+  private paintPine(): void {
+    for (const series of this.pineSeries) this.chart.removeSeries(series);
+    this.pineSeries = [];
+    if (!this.pineLines.length || !this.lastCandles.length) return;
+    if (this.pineLines.some((line) => line.pane === "osc") && this.chart.panes().length < 2) this.chart.addPane();
+    const palette = [this.colors.accent, this.colors.ink, this.colors.up, this.colors.down];
+    this.pineLines.forEach((line, index) => {
+      const host = line.pane === "osc" ? this.chart.panes()[1] : this.chart.panes()[0];
+      if (!host) return;
+      const series = host.addSeries(LineSeries, {
+        color: palette[index % palette.length],
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: true,
+      });
+      series.setData(linePoints(this.lastCandles, line.values));
+      this.pineSeries.push(series);
+    });
   }
 
   setPriceLines(lines: readonly PriceLineSpec[]): void {

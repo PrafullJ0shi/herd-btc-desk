@@ -5,7 +5,7 @@
   <img alt="Market" src="https://img.shields.io/badge/market-HL%3ABTC-5D5A53">
   <img alt="Data" src="https://img.shields.io/badge/data-public%20only-5D5A53">
   <img alt="Status" src="https://img.shields.io/badge/status-paper%20%2F%20untested-5D5A53">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-5D5A53"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-5D5A53"></a>
 </p>
 
 # Herd BTC Desk
@@ -117,10 +117,22 @@ If the first deploy does not start, the repository setting is still on the defau
 
 ## Acknowledgements
 
-Chart layout ideas were inspired by [affentrader](https://github.com/Tackel0/affentrader). No code was copied from it. Vela (Apache-2.0) and PineTS (AGPL-3.0) are not dependencies of this repository. The Herd readings are the public JSON from [Herd of Top Traders](https://github.com/PrafullJ0shi/herd-of-top-traders).
+Chart layout ideas were inspired by [affentrader](https://github.com/Tackel0/affentrader). That repository has no license file, so none of its code is included. The Pine editor uses [PineTS](https://github.com/LuxAlgo/PineTS) (AGPL-3.0). Pine Script and TradingView are trademarks of TradingView, Inc. PineTS is not a TradingView product. The Herd readings are the public JSON from [Herd of Top Traders](https://github.com/PrafullJ0shi/herd-of-top-traders).
+
+## Credits
+
+- TradingView Lightweight Charts, Apache-2.0.
+- LuxAlgo PineTS, AGPL-3.0. This program is AGPL-3.0 because it publishes PineTS.
+- IBM Plex Sans and Source Serif 4, SIL Open Font License.
+- TFTC, The Commoner Bitcoin ETF tracker, CC BY 4.0, for the ETF flow file.
+- Hyperliquid, OKX, Deribit, Kraken, Coinbase, mempool.space, blockchain.info, alternative.me, CoinGecko, and DefiLlama for the public reads.
+- Amazon Chronos-Bolt tiny, Apache-2.0, when `public/model-view.json` says the run happened.
+- Herd of Top Traders for meter.json, the live feed, and the wallet list.
+
+The full used-or-skipped list is [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Not financial advice
 
 This page reads public data and does arithmetic. It is not a recommendation to buy or sell. Leveraged perpetuals can lose the margin.
 
-MIT licensed. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+AGPL-3.0. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Source for this site is this repository.

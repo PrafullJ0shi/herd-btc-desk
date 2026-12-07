@@ -1,0 +1,59 @@
+{
+  "status": "ran",
+  "model": "amazon/chronos-bolt-tiny",
+  "license": "Apache-2.0",
+  "generatedAt": "2026-12-07T14:10:34.020077+00:00",
+  "contextCloses": 256,
+  "horizon": [
+    {
+      "step": 1,
+      "p10": 40737.21875,
+      "p50": 45655.1171875,
+      "p90": 50494.9765625
+    },
+    {
+      "step": 2,
+      "p10": 39955.96875,
+      "p50": 45556.1796875,
+      "p90": 50774.46875
+    },
+    {
+      "step": 3,
+      "p10": 38838.7890625,
+      "p50": 45225.2734375,
+      "p90": 51221.6875
+    },
+    {
+      "step": 4,
+      "p10": 37895.3046875,
+      "p50": 44899.390625,
+      "p90": 51518.375
+    },
+    {
+      "step": 5,
+      "p10": 37508.34375,
+      "p50": 44843.484375,
+      "p90": 51678.9765625
+    },
+    {
+      "step": 6,
+      "p10": 37190.53515625,
+      "p50": 44866.421875,
+      "p90": 51868.8046875
+    },
+    {
+      "step": 7,
+      "p10": 36616.99609375,
+      "p50": 44504.1953125,
+      "p90": 52009.52734375
+    }
+  ],
+  "backtest": {
+    "name": "MV-1",
+    "frozenOn": "2026-12-07",
+    "days": 20,
+    "hit": 0.55,
+    "meanError": -182.06
+  },
+  "note": "One path from Chronos-Bolt tiny on Hyperliquid daily closes. MV-1 is the sign of the next day on the last 20 origins, frozen, not retuned. Paper / untested, not financial advice."
+}
