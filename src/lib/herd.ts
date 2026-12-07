@@ -7,6 +7,9 @@ export const BIG_LINE_CAP = 6;
 export const HERD_ORIGIN = "https://prafullj0shi.github.io/herd-of-top-traders/data";
 export const METER_URL = `${HERD_ORIGIN}/meter.json`;
 export const FEED_URL = `${HERD_ORIGIN}/live_feed.json`;
+export const SIGNALS_URL = `${HERD_ORIGIN}/signals_now.json`;
+export const HERD_JSON_URL = `${HERD_ORIGIN}/herd.json`;
+export const PUBLIC_WALLETS_URL = `${HERD_ORIGIN}/public_wallets.json`;
 
 export type MeterLabel = "BUY" | "SELL" | "NEUTRAL";
 
@@ -219,6 +222,66 @@ export function parseLiveFeed(data: unknown): LiveFeedView {
     events,
     error: null,
   };
+}
+
+export interface OfficialReading {
+  coin: string;
+  score: number;
+  label: MeterLabel;
+  inputsUsed: number | null;
+  inputsTotal: number | null;
+  history: number[];
+}
+
+export interface OfficialBook {
+  liveVersion: string | null;
+  fileTime: string | null;
+  signalled: boolean;
+  detail: string | null;
+  readings: OfficialReading[];
+}
+
+export function readOfficialBook(data: unknown): OfficialBook {
+  const root = asRecord(data);
+  if (!root) {
+    return { liveVersion: null, fileTime: null, signalled: false, detail: "The meter file was not an object.", readings: [] };
+  }
+  const fileTime = typeof root.built_at_ist === "string" ? root.built_at_ist : null;
+  const liveVersion = typeof root.live_version === "string" ? root.live_version : null;
+  const signalled = liveVersion === METER_VERSION;
+  const coinsRoot = asRecord(root.coins);
+  const recent = asRecord(root.scorecard);
+  const calls = recent && Array.isArray(recent.recent) ? recent.recent : [];
+  const historyFor = (coin: string): number[] => {
+    const scores: number[] = [];
+    for (const row of [...calls].reverse()) {
+      const rec = asRecord(row);
+      if (!rec || rec.coin !== coin) continue;
+      const score = num(rec.score);
+      if (score !== null) scores.push(score);
+    }
+    return scores;
+  };
+  const readings: OfficialReading[] = [];
+  if (coinsRoot) {
+    for (const coin of Object.keys(coinsRoot)) {
+      const entry = asRecord(coinsRoot[coin]);
+      const score = entry ? num(entry.score) : null;
+      if (score === null) continue;
+      readings.push({
+        coin,
+        score,
+        label: meterLabel(score),
+        inputsUsed: entry ? num(entry.inputs_used) : null,
+        inputsTotal: entry ? num(entry.inputs_total) : null,
+        history: historyFor(coin),
+      });
+    }
+  }
+  const detail = signalled
+    ? null
+    : `The published live version is ${liveVersion ?? "missing"}, not ${METER_VERSION}. No signal is shown.`;
+  return { liveVersion, fileTime, signalled, detail, readings };
 }
 
 export function bigBtcLines(

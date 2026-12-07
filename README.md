@@ -18,15 +18,17 @@ Live URL, once GitHub Pages is pointed at the workflow: https://prafullj0shi.git
 
 ## What it shows
 
-![Desk in the dark theme, with live HL:BTC candles, the meter, the BTC live feed, six wallets and an example paper plan](docs/screenshots/desk-dark.png)
+The first layout was a long scroll. This is the desk.
 
-![Desk in the light theme. The planner is empty until numbers are typed](docs/screenshots/desk-light.png)
+![The first layout, dark, before the rail and the BTC meter](docs/screenshots/desk-before-dark.png)
 
-![Table 1, the official meter with no BTC entry, beside the BTC rows of the live feed](docs/screenshots/herd-panel.png)
+![The desk in the dark theme: header, tall chart, meter rail, feed and planner](docs/screenshots/desk-after-dark.png)
 
-![Paper planner for a long of 0.5 BTC from 47,000 with a stop at 46,000 and 10x leverage. Dollar risk is $500](docs/screenshots/planner.png)
+![The same desk in the light theme](docs/screenshots/desk-after-light.png)
 
-![BT-1 results computed in the browser from Hyperliquid daily closes](docs/screenshots/backtest.png)
+![Official HYPE and SOL readings and the computed BTC scale](docs/screenshots/meter.png)
+
+![The desk at a phone width](docs/screenshots/desk-mobile.png)
 
 The dark desk screenshot includes an example typed into the planner (entry 47,000, stop 46,000, 0.5 BTC, 10×). Those numbers are not a position and not a default. The light screenshot is the page before anything is typed.
 
@@ -46,7 +48,9 @@ The chart is TradingView Lightweight Charts (Apache-2.0). VWAP, the two EMAs and
 
 ## Meter
 
-The only signal the page will print is the official meter, version `v1-30`, coin BTC, with BUY at a score of +30 or more and SELL at −30 or less. Anything else is NEUTRAL. On 7 Dec 2026 the file's coins were HYPE and SOL. The page says the official meter has no BTC entry and does not compute a substitute. v2 and v3 scores are not read.
+The rail shows every coin in the official `meter.json`, version `v1-30`, labelled here at +30 / −30. On 7 Dec 2026 that was HYPE NEUTRAL +23.8 and SOL NEUTRAL −17.5. A sparkline is drawn only when the file's scorecard has two or more call scores for that coin.
+
+The BTC meter is the same v1-30 formula, computed in the browser. It is not an official call. Inputs with no BTC data are left out and are not counted as zero. On the same date the score was **−36.6, SELL**. The inputs that had data were fresh verified feed entries (−0.83), the $100k+ slice of those entries (−1.00), contrarian funding (+0.71), the 1h trend (+0.29) and the 4h trend (−1.00). There is no BTC holder census in `signals_now.json` or `herd.json`, no lean or stop cluster, no 24-hour open-interest pair, no live liquidation feed, and no named person in `public_wallets.json` holds BTC. The counts under the scale (verified 26 long / 27 short, good 20 / 20, net about −$37.3M, largest wallet `0xf0d8…44ae` short about $12.9M) are the live-feed change list, not that missing census.
 
 Herd price lines are the BTC rows of `live_feed.json` with an entry and absolute notional of at least $100,000, largest per wallet, six at most.
 

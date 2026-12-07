@@ -4,6 +4,26 @@ Herd BTC Desk is a static technical note on one market: the Hyperliquid BTC perp
 
 The page is a NASA technical note in the sense of Edward Tufte: one argument, numbered figures, dense tables, hairline rules, and no decoration that does not encode a number.
 
+## Revision, 7 Dec 2026
+
+The first screen is a desk, not a stack of tables.
+
+1. A sticky header strip: document id, mark, 24h change, funding, open interest, and the BTC meter value.
+2. The chart takes the rest of the first screen (`calc(100vh - 168px)`, at least 640 px). A 360 px rail sits to its right: official meter coins, the computed BTC scale, watched wallets, and the read-only account.
+3. Below that, the live feed and the paper planner sit side by side, then a short BT-1 table.
+
+Below 1100 px the rail moves under the chart. Below 720 px the lower pair stacks and the chart is 380 px.
+
+Type scale is 12, 13, 14, 15, 16, 20, 22. Body text is 15 px. Tables are 14 px. Timestamps in the feed are `18:06 IST`. Prices at or above 1,000 print as whole numbers with a thousands separator. Notionals at or above 1,000 print as `$1.2M`.
+
+Direction uses a muted green (`--up`) and the accent red (`--down`). They are used for long and short, up and down candles, and BUY and SELL. The accent is still the only decorative colour: the meter tick, VWAP, links, and the focus ring. The ±30 band on the meter scale is two hairlines, not a fill.
+
+Herd and wallet prices are drawn on the chart and named in a line under it. They do not take an axis tag. Hovering a name shows the price.
+
+The official meter lists every coin in `meter.json`. Labels are recomputed at +30 / −30. A sparkline is drawn only when `scorecard.recent` has two or more scores for that coin.
+
+The BTC meter uses the v1-30 formulas and leaves an input out when BTC has no data. It is labelled as computed on the page, not an official call.
+
 ## Direction
 
 A reader should be able to answer four questions without scrolling past the chart:
