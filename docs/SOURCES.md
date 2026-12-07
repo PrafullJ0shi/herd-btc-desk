@@ -64,3 +64,35 @@ All of these are read-only. The browser calls them. `scripts/fetch-context.mjs` 
 | anandanand84/technicalindicators (MIT) | Not vendored | Used as a checklist for indicator definitions. |
 | Coinglass liquidation maps | Skipped | Not an open keyless API. The ladder on the page is the isolated formula. |
 | Affentrader order-flow studies | Not copied | No license on that repository. CVD, profile, and depth in this desk are the earlier original code. |
+
+## Lab, datasets, and repositories reviewed on 7 Dec 2026
+
+What each source contributed to the lab page (`lab.html`), the TA-Lib check, and the desk studies. A source that did not fit is listed with the reason. Paper / untested, not financial advice.
+
+### Hugging Face datasets
+
+| Source | License | Used | What, or why not |
+| --- | --- | --- | --- |
+| [tahamajs/bitcoin-prediction-dataset-60d-4d](https://huggingface.co/datasets/tahamajs/bitcoin-prediction-dataset-60d-4d) | MIT | Used, summary numbers only | Table L5: persistence, 60-day drift and Chronos-Bolt tiny scored on its 103 test windows (60 closes in, 4 out). Also a price cross-check of its Yahoo BTC-USD closes against Hyperliquid daily closes. `scripts/datasets_view.py`. No rows are published. |
+| [tahamajs/Bitcoin-Long-Term-Trend-and-Price-Prediction-Dataset](https://huggingface.co/datasets/tahamajs/Bitcoin-Long-Term-Trend-and-Price-Prediction-Dataset) | Apache-2.0, stated in the card body (the card has no YAML license field) | Used, summary numbers only | Table L6: up / down / no change base rates for the 10-day label, the hit rate of a constant "up" call, and how often an "up" label has a lower day-10 close than the last price. |
+| [tahamajs/bitcoin-llm-finetuning-dataset](https://huggingface.co/datasets/tahamajs/bitcoin-llm-finetuning-dataset) | `other`, with no terms given | Skipped | No usable license grant. The task (10-day price text from a long prompt) is the same as the long-term dataset, which has a license. |
+| [yhoma/elliptic-bitcoin-dataset](https://huggingface.co/datasets/yhoma/elliptic-bitcoin-dataset) | MIT | Skipped | Illicit-transaction labels on an anonymised 2016–2017 Bitcoin transaction graph (Weber et al., KDD 2019 workshop). It has no link to price, to Hyperliquid, or to a wallet the desk reads, so nothing on a BTC perpetual desk can use it honestly. |
+
+### Repositories
+
+| Source | License | Used | What, or why not |
+| --- | --- | --- | --- |
+| [kernc/backtesting.py](https://github.com/kernc/backtesting.py) | AGPL-3.0 | Used, build-time dependency | Engine for lab Tables L1–L3 (`scripts/lab.py`). Next-open fills, 0.045% commission. Same license family as this repository; not vendored. |
+| [TA-Lib/ta-lib](https://github.com/TA-Lib/ta-lib) | BSD-3-Clause | Used, build-time dependency | Indicators inside the lab, and the reference for `test/talib.test.ts`. The check found two desk bugs, now fixed: MFI classified flow by money flow instead of typical price, and OBV started at 0 instead of the first bar's volume. DEMA, TEMA and KAMA were added and match TA-Lib. |
+| [paperswithbacktest/awesome-systematic-trading](https://github.com/paperswithbacktest/awesome-systematic-trading) | No license file | Linked, not copied | Two strategy pages from its Cryptocurrencies list are cited and re-tested with rules written here: Bitcoin trend and mean reversion (10-day high and 10-day low arms) and KAMA with bootstrap validation (KAMA arm, Table L2). No text from the list is reproduced. |
+| [stefan-jansen/machine-learning-for-trading](https://github.com/stefan-jansen/machine-learning-for-trading) | MIT | Method only | Table L4: rank information coefficients of four features against forward returns, by year, with a t-statistic across years. No code copied. |
+| [TreborNamor/strategy-workbench-ml](https://github.com/TreborNamor/strategy-workbench-ml) | MIT | Method only | Table L3: anchored walk-forward parameter search for the SMA cross, chosen only on data before each test year. No code copied. |
+| [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill) | MIT | Idea only | Its "replay before you risk a dollar" step is the reason for Table L2, a paired block bootstrap. Its scanners are for US stocks intraday and do not fit a BTC perpetual desk. |
+| [wangzhe3224/awesome-systematic-trading](https://github.com/wangzhe3224/awesome-systematic-trading) | MIT | Reference only | Used to cross-check the choice of backtesting.py and TA-Lib against other open libraries. Nothing shipped. |
+| [mementum/backtrader](https://github.com/mementum/backtrader) | GPL-3.0 | Skipped | A second event-driven engine would duplicate backtesting.py. Last push August 2024. |
+| [enzoampil/fastquant](https://github.com/enzoampil/fastquant) | MIT | Skipped | A wrapper around backtrader. Last push September 2023. |
+| [fasiondog/hikyuu](https://github.com/fasiondog/hikyuu) | Apache-2.0 | Skipped | A C++/Python framework built around China A-share data. A heavy build for one BTC series. |
+| [ScottfreeLLC/AlphaPy](https://github.com/ScottfreeLLC/AlphaPy) | Apache-2.0 | Skipped | AutoML across many model families. With about 2,300 daily bars the risk of a fitted-to-noise result is higher than the information it would add. |
+| [Yvictor/TradingGym](https://github.com/Yvictor/TradingGym) | MIT | Skipped | A reinforcement-learning environment. Training an agent is not a static-site build step, and last push February 2024. |
+| [GitHub search "Trading", page 5](https://github.com/search?q=Trading&type=repositories&p=5) | Mixed | Skipped | The ten results were reviewed (for example LLM-Trading-Lab, trump2cash, NostalgiaForInfinity, rqalpha). None is a BTC-perpetual tool that fits: several have no license, one is a Freqtrade strategy under GPL-3.0, others target equities. |
+| [GitHub topic "backtesting"](https://github.com/topics/backtesting) and [topic "algo-trading"](https://github.com/topics/algo-trading) | Mixed | Discovery only | Used to confirm backtesting.py is a maintained, widely used engine. quantstats was noted; backtesting.py already reports the metrics used here. |

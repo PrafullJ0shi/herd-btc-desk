@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="herd-arch-title herd-arch-desc" width="960" height="400">
   <title id="herd-arch-title">Architecture of Herd BTC Desk</title>
-  <desc id="herd-arch-desc">Public sources on the left feed the desk. The desk drives the chart, local flow tools, the Pine editor and Chronos snapshot, and the frozen backtest.</desc>
+  <desc id="herd-arch-desc">Public sources on the left feed the desk. The desk drives the chart, local flow tools, the Pine editor and Chronos snapshot, and the backtest and lab pages.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#5E5A52"/>
@@ -76,8 +76,8 @@
   <text x="756" y="242" text-anchor="middle" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="11">PineTS, Bolt snapshot</text>
 
   <rect x="656" y="288" width="200" height="52" fill="#F4F1EA" stroke="#1C1B17" stroke-width="1"/>
-  <text x="756" y="310" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13" font-weight="600">Backtest BT-1</text>
-  <text x="756" y="326" text-anchor="middle" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="11">MOM-30, frozen rule</text>
+  <text x="756" y="310" text-anchor="middle" fill="#1C1B17" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="13" font-weight="600">Backtest and lab</text>
+  <text x="756" y="326" text-anchor="middle" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="11">BT-1, backtesting.py</text>
 
   <line x1="40" y1="360" x2="920" y2="360" stroke="#D0CBC0" stroke-width="1"/>
   <text x="40" y="384" fill="#5E5A52" font-family="IBM Plex Sans, Helvetica, sans-serif" font-size="12">Public reads only. The browser does not sign or send an order. Accent marks the Herd path into the desk.</text>

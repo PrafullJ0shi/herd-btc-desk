@@ -83,14 +83,17 @@ export function cci(candles: readonly Candle[], length: number): Array<number | 
 
 export function mfi(candles: readonly Candle[], length: number): Array<number | null> {
   const out: Array<number | null> = candles.map(() => null);
-  const flow = candles.map((bar) => typical(bar) * bar.volume);
+  // Quong and Soudack: a bar's money flow is positive when its typical price rises,
+  // negative when it falls, and counted on neither side when it is unchanged (as TA-Lib MFI).
+  const tp = candles.map((bar) => typical(bar));
+  const flow = candles.map((bar, i) => tp[i] * bar.volume);
   for (let i = length; i < candles.length; i += 1) {
     let pos = 0;
     let neg = 0;
     for (let k = 0; k < length; k += 1) {
       const idx = i - k;
-      if (flow[idx] >= flow[idx - 1]) pos += flow[idx];
-      else neg += flow[idx];
+      if (tp[idx] > tp[idx - 1]) pos += flow[idx];
+      else if (tp[idx] < tp[idx - 1]) neg += flow[idx];
     }
     out[i] = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
   }
@@ -411,5 +414,61 @@ export function autoTrend(candles: readonly Candle[], length: number): Array<num
   const slope = denom === 0 ? 0 : (n * stp - st * sp) / denom;
   const intercept = (sp - slope * st) / n;
   for (let i = start; i < candles.length; i += 1) out[i] = intercept + slope * candles[i].time;
+  return out;
+}
+
+/** EMA over a series that may start with nulls. Seeded with the SMA of the first `period` values, as TA-Lib does. */
+function emaFrom(values: readonly (number | null)[], period: number): Array<number | null> {
+  const out: Array<number | null> = values.map(() => null);
+  const start = values.findIndex((value) => value !== null);
+  if (start < 0 || period < 1 || values.length - start < period) return out;
+  let sum = 0;
+  for (let i = start; i < start + period; i += 1) sum += values[i] as number;
+  let prev = sum / period;
+  out[start + period - 1] = prev;
+  const k = 2 / (period + 1);
+  for (let i = start + period; i < values.length; i += 1) {
+    prev = (values[i] as number) * k + prev * (1 - k);
+    out[i] = prev;
+  }
+  return out;
+}
+
+/** Mulloy's double EMA: 2·EMA − EMA(EMA). Matches TA-Lib DEMA. */
+export function dema(values: readonly number[], period: number): Array<number | null> {
+  const e1 = emaFrom(values, period);
+  const e2 = emaFrom(e1, period);
+  return e1.map((value, i) => (value === null || e2[i] === null ? null : 2 * value - (e2[i] as number)));
+}
+
+/** Mulloy's triple EMA: 3·E1 − 3·E2 + E3. Matches TA-Lib TEMA. */
+export function tema(values: readonly number[], period: number): Array<number | null> {
+  const e1 = emaFrom(values, period);
+  const e2 = emaFrom(e1, period);
+  const e3 = emaFrom(e2, period);
+  return e1.map((value, i) =>
+    value === null || e2[i] === null || e3[i] === null ? null : 3 * value - 3 * (e2[i] as number) + (e3[i] as number),
+  );
+}
+
+/**
+ * Kaufman adaptive moving average. Efficiency ratio over `period` closes, fast 2, slow 30.
+ * Seeded with the close before the first output, as TA-Lib KAMA is.
+ */
+export function kama(values: readonly number[], period: number): Array<number | null> {
+  const out: Array<number | null> = values.map(() => null);
+  if (period < 1 || values.length <= period) return out;
+  const fast = 2 / 3;
+  const slow = 2 / 31;
+  let prev = values[period - 1];
+  for (let i = period; i < values.length; i += 1) {
+    const change = Math.abs(values[i] - values[i - period]);
+    let noise = 0;
+    for (let k = i - period + 1; k <= i; k += 1) noise += Math.abs(values[k] - values[k - 1]);
+    const er = noise === 0 ? 1 : change / noise;
+    const sc = (er * (fast - slow) + slow) ** 2;
+    prev = prev + sc * (values[i] - prev);
+    out[i] = prev;
+  }
   return out;
 }

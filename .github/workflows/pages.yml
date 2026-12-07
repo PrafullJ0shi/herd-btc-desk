@@ -24,9 +24,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm ci
+      - run: pip install -r scripts/requirements-lab.txt
       - run: node scripts/fetch-context.mjs
       - run: python3 scripts/model_view.py
+      - run: python3 scripts/lab.py
+      - run: TALIB_CHECK_WRITE=1 npx vite-node scripts/talib-check.ts
       - run: npm test
       - run: npm run typecheck
       - run: npm run build

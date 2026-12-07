@@ -641,3 +641,11 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Lab page */
+.wide { overflow-x: auto; }
+.wide table { min-width: 640px; }
+.lab-chart { height: 360px; border: 1px solid var(--rule); }
+.rules { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.rules li { margin: 4px 0; }
+.lab-key { font-size: 12px; color: var(--muted); }
